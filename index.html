@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demos de Control Automático</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: the course's virtual lab, a plain index
+   IDEA the lab notebook's contents page: one entry per bench, in course order
+   PICTURE the list itself, each entry with its tema number large
+   COLOUR white, course maroon, grey text
+   TYPE Source Serif 4 bold + Lato, as in the slides
+   LAYOUT one column, wide rows on laptop, stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110f);--ink:light-dark(#2d2d2d,#ece6e3);--mut:light-dark(#6b6b6b,#a99f9b);--line:light-dark(#e3dcdc,#3a302d);--panel:light-dark(#f7f1f2,#211917);--gr:light-dark(#8B1E3F,#e07a98)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Lato,"Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:clamp(24px,5vw,56px) max(4vw,16px)}
+h1{font:700 clamp(30px,4vw,44px)/1.05 "Source Serif 4",Georgia,serif;color:var(--gr);letter-spacing:-.02em;margin:0 0 8px}
+p.sub{color:var(--mut);margin:0 0 28px;max-width:65ch}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+a.item{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:16px;align-items:center;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:inherit;text-decoration:none}
+a.item:hover,a.item:focus-visible{outline:2px solid var(--gr)}
+.t{font:700 26px/1 "Source Serif 4",Georgia,serif;color:var(--gr)}
+.t small{display:block;font:13px Lato,sans-serif;color:var(--mut);margin-top:4px}
+h2{font:700 19px/1.25 "Source Serif 4",Georgia,serif;margin:0 0 2px}
+.d{color:var(--mut);font-size:15px;margin:0}
+footer{margin-top:28px;font-size:14px;color:var(--mut)}
+@media(max-width:520px){a.item{grid-template-columns:minmax(0,1fr);gap:6px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Laboratorio virtual de Control Automático</h1>
+<p class="sub">Simuladores para las clases de 2.º del Grado en Ingeniería Aeroespacial. Funcionan en el navegador y en el móvil, sin instalar nada.</p>
+<ol>
+<li><a class="item" href="respuesta_temporal.html"><span class="t">T3<small>Respuesta temporal</small></span><span><h2>Primer orden, segundo orden y orden superior</h2><p class="d">El coche, el tren de aterrizaje y el jacuzzi: K, τ, δ, ω<sub>n</sub>, polos dominantes y ceros.</p></span></a></li>
+<li><a class="item" href="linealizacion.html"><span class="t">T4<small>Linealización</small></span><span><h2>El coche real frente a su modelo lineal</h2><p class="d">Escalones cada vez mayores, la característica estática y su tangente.</p></span></a></li>
+<li><a class="item" href="tren_pid.html"><span class="t">T6<small>Control PID</small></span><span><h2>Tren de aterrizaje con PID</h2><p class="d">Acciones P, I y D, polos del lazo cerrado y error de modelado.</p></span></a></li>
+<li><a class="item" href="respuesta_frecuencia.html"><span class="t">T7<small>Análisis frecuencial</small></span><span><h2>¿Qué hace un sistema con un seno?</h2><p class="d">Amplitud y desfase, y el diagrama de Bode punto a punto con ensayos senoidales.</p></span></a></li>
+<li><a class="item" href="moldeo_lazo.html"><span class="t">T8<small>Diseño frecuencial</small></span><span><h2>Moldeo del lazo</h2><p class="d">Bode, Nyquist y márgenes de C(s)G(s) con la respuesta del lazo cerrado y las especificaciones.</p></span></a></li>
+</ol>
+<footer>Control Automático · 2.º Grado en Ingeniería Aeroespacial · Universidad de Sevilla</footer>
+</main>
+</body>
+</html>

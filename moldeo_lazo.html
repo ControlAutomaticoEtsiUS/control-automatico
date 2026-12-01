@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moldeo del lazo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a design bench for 2nd-year control, calm and exact
+   IDEA the designer's desk: Bode of the open loop, Nyquist and the step response moving together
+   PICTURE the open-loop Bode drawn large with crossover and margins marked, specs as target lines
+   COLOUR white, maroon for C(s)G(s), grey dashed for G(s), blue for targets, red for limits
+   TYPE Source Serif 4 bold + Lato, as in the slides
+   LAYOUT laptop: controls | plots; phone: controls, plots */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110f);--ink:light-dark(#2d2d2d,#ece6e3);--mut:light-dark(#6b6b6b,#a99f9b);--line:light-dark(#e3dcdc,#3a302d);--panel:light-dark(#f7f1f2,#211917);--gr:light-dark(#8B1E3F,#e07a98);--oc:light-dark(#B5791F,#e3a64a);--az:light-dark(#1F6F8B,#6cc0dc);--ok:light-dark(#2E7D4F,#6fcf97);--bad:light-dark(#c0392b,#ff7b6b);--ref:light-dark(#8a8a8a,#8f8682);--rhp:light-dark(#fbeaea,#3a1d1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Lato,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(3vw,16px);max-width:1440px;margin:0 auto}
+h1{font:700 clamp(28px,3.4vw,40px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:0 0 6px;color:var(--gr);text-wrap:balance}
+.sub{margin:0;color:var(--mut);max-width:80ch}
+.sub b{color:var(--ink);white-space:nowrap}
+h2{font:700 17px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 10px;color:var(--gr)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 0}
+.tabs button{font:700 15px Lato,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--gr);border-radius:22px;background:transparent;color:var(--gr);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--gr);color:var(--bg)}
+.grid{display:grid;gap:16px;margin-top:16px;grid-template-columns:310px minmax(0,1fr)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h2+p{margin-top:-4px}
+.par{margin-bottom:10px}
+.par.off{opacity:.38}
+.par .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.par label{font-weight:700}
+.par .u{color:var(--mut);font-size:14px;white-space:nowrap}
+.num{font:16px Lato,sans-serif;width:7em;text-align:right;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--gr);height:30px;margin:2px 0 0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--gr);border-radius:9px;overflow:hidden;margin-bottom:12px}
+.seg button{font:700 15px Lato,sans-serif;min-height:42px;border:0;background:transparent;color:var(--gr);cursor:pointer}
+.seg button+button{border-left:1px solid var(--gr)}
+.seg button[aria-pressed=true]{background:var(--gr);color:var(--bg)}
+.law{font:16px/1.4 "Source Serif 4",Georgia,serif;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:4px 0 12px;overflow-wrap:anywhere}
+.law small{font:13px Lato,sans-serif;color:var(--mut);display:block;white-space:normal}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.btns button{font:14px Lato,sans-serif;min-height:40px;padding:0 12px;border:1px solid var(--gr);border-radius:8px;background:var(--bg);color:var(--gr);cursor:pointer}
+.btns button.pri{background:var(--gr);color:var(--bg)}
+.chk{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--gr);flex:none}
+select{font:16px Lato,sans-serif;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:2px 6px;width:100%;margin-bottom:10px}
+button:hover{outline:2px solid color-mix(in srgb,var(--gr) 35%,transparent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--az);outline-offset:2px}
+.met{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-bottom:12px}
+.met div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.met span{display:block;font-size:13px;color:var(--mut)}
+.met b{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.met small{display:block;font-size:13px;color:var(--mut)}
+.met .good b{color:var(--ok)}.met .warn b{color:var(--bad)}
+.figs{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.figs .wide{grid-column:1/-1}
+@media(max-width:820px){.figs{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;height:300px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.fig.s{height:250px}.fig.t{height:340px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:14px;color:var(--mut);margin:4px 2px 0}
+.note{font-size:14px;color:var(--mut);margin:14px 0 0;max-width:110ch}
+.hid{display:none!important}
+.verdict{border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:700;border:1px solid var(--line)}
+.verdict.good{color:var(--ok)}.verdict.warn{color:var(--bad)}
+.hint{display:block;font-size:13px;color:var(--mut)}
+
+.spec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;font-size:15px;margin-bottom:8px}
+.spec .num{width:5.5em}
+</style>
+</head>
+<body>
+<main class="band">
+<h1>Moldeo del lazo: diseñar mirando C(jω)G(jω)</h1>
+<p class="sub">Elige la planta y el controlador. El Bode de C(s)G(s), su diagrama de Nyquist y la respuesta del lazo cerrado cambian a la vez, con los márgenes y las especificaciones marcados.</p>
+
+<div class="grid">
+<section class="panel" aria-label="Diseño">
+<h2>Planta</h2>
+<div class="seg" role="group" aria-label="Planta"><button id="pa" data-p="a">Alabeo</button><button id="pt" data-p="t">Tren</button><button id="pc" data-p="c">Coche</button></div>
+<div class="law" id="lawG"></div>
+<h2>Controlador</h2>
+<div class="seg" role="group" aria-label="Controlador"><button id="kP" data-k="P">P</button><button id="kPI" data-k="PI">PI</button><button id="kPD" data-k="PD">PD</button><button id="kPID" data-k="PID">PID</button></div>
+<div class="par" id="qKc"><div class="top"><label for="sKc"><i>K<sub>c</sub></i></label><span><input class="num" id="nKc"></span></div><input type="range" id="sKc" min="0" max="1000"></div>
+<div class="par" id="qTi"><div class="top"><label for="sTi"><i>T<sub>i</sub></i></label><span><input class="num" id="nTi"> <span class="u">s</span></span></div><input type="range" id="sTi" min="0" max="1000"></div>
+<div class="par" id="qTd"><div class="top"><label for="sTd"><i>T<sub>d</sub></i></label><span><input class="num" id="nTd"> <span class="u">s</span></span></div><input type="range" id="sTd" min="0" max="1000"></div>
+<div class="law" id="lawC"></div>
+<h2>Especificaciones</h2>
+<div class="spec"><label for="eSO">Sobreoscilación máxima (%)</label><input class="num" id="eSO"><label for="eTs">Tiempo de subida máximo (s)</label><input class="num" id="eTs"><label for="eEp">Error de posición máximo (%)</label><input class="num" id="eEp"></div>
+<p class="cap" id="tr"></p>
+<h2>Diseños de ejemplo</h2>
+<div class="btns" id="pre"></div>
+</section>
+
+<section aria-label="Resultado">
+<div class="verdict" id="verd"></div>
+<div class="met" id="met"></div>
+<div class="figs">
+<div><div class="fig" id="fM"><canvas></canvas></div><p class="cap">Módulo: C(jω)G(jω) (granate) y G(jω) (gris)</p></div>
+<div><div class="fig" id="fF"><canvas></canvas></div><p class="cap">Fase: margen de fase en la frecuencia de corte ω<sub>c</sub></p></div>
+<div><div class="fig" id="fN"><canvas></canvas></div><p class="cap">Nyquist de C(jω)G(jω) cerca del punto −1</p></div>
+<div><div class="fig" id="fS"><canvas></canvas></div><p class="cap">Respuesta del lazo cerrado a un escalón unitario en la referencia</p></div>
+</div>
+</section>
+</div>
+<p class="note">Lazo con realimentación unitaria y controlador PID ideal C(s) = K<sub>c</sub>(1 + 1/(T<sub>i</sub>s) + T<sub>d</sub>s). Traducción aproximada de especificaciones (tema 7): M<sub>f</sub> ≈ 70 − SO y ω<sub>c</sub> ≈ π/(2 t<sub>s</sub>); t<sub>s</sub> es el tiempo de subida de 0 a 100 %. Alabeo: el piloto automático del tema 5 (K<sub>cr</sub> = 1,2). Tren y coche: los modelos de los temas 3 y 6. Control Automático, 2.º GIA, Universidad de Sevilla.</p>
+</main>
+<script>
+{
+/* ===== Biblioteca común de las demos de Control Automático (GIA, US) ===== */
+const $ = id => document.getElementById(id);
+function fmt(v, d) {
+  if (!isFinite(v)) return "—";
+  let s = Math.abs(v).toFixed(d), [a, b] = s.split(".");
+  if (a.length > 4) a = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return (v < 0 && +s !== 0 ? "−" : "") + a + (b ? "," + b : "");
+}
+const fmtG = v => { if (v === 0) return "0"; const a = Math.abs(v); return fmt(v, a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : a >= 0.1 ? 3 : 4); };
+const parse = s => parseFloat(String(s).replace(/\s/g, "").replace("−", "-").replace(",", "."));
+const nice = v => { if (!v) return 0; const p = Math.pow(10, Math.floor(Math.log10(Math.abs(v))) - 1); return Math.round(v / p) * p; };
+const probe = document.createElement("i"); probe.style.display = "none"; document.body.appendChild(probe);
+const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+
+/* ---- polinomios, raíces y respuesta en frecuencia ---- */
+const padd = (a, b) => { const n = Math.max(a.length, b.length), r = []; for (let i = 0; i < n; i++) r.push((a[a.length - n + i] || 0) + (b[b.length - n + i] || 0)); return r; };
+const pmul = (a, b) => { const r = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => r[i + j] += x * y)); return r; };
+const psc = (a, k) => a.map(x => x * k);
+const trim = p => { p = p.slice(); while (p.length > 1 && Math.abs(p[0]) < 1e-14 * Math.max(...p.map(Math.abs))) p.shift(); return p; };
+function roots(p) {
+  p = trim(p); const n = p.length - 1; if (n < 1) return [];
+  const c = p.map(x => x / p[0]), R = 1 + Math.max(...c.slice(1).map(Math.abs));
+  let z = Array.from({ length: n }, (_, k) => [R * 0.9 * Math.cos(2 * Math.PI * k / n + 0.4), R * 0.9 * Math.sin(2 * Math.PI * k / n + 0.4)]);
+  const ev = q => { let re = 1, im = 0; for (let i = 1; i <= n; i++) { const t = re * q[0] - im * q[1] + c[i]; im = re * q[1] + im * q[0]; re = t; } return [re, im]; };
+  for (let it = 0; it < 1000; it++) {
+    let mv = 0;
+    z = z.map((zi, i) => {
+      let [nr, ni] = ev(zi), dr = 1, di = 0;
+      z.forEach((zj, j) => { if (j !== i) { const a = zi[0] - zj[0], b = zi[1] - zj[1], t = dr * a - di * b; di = dr * b + di * a; dr = t; } });
+      const den = dr * dr + di * di || 1e-30, qr = (nr * dr + ni * di) / den, qi = (ni * dr - nr * di) / den;
+      mv = Math.max(mv, Math.hypot(qr, qi) / (1 + Math.hypot(zi[0], zi[1])));
+      return [zi[0] - qr, zi[1] - qi];
+    });
+    if (mv < 1e-14) break;
+  }
+  return z.map(q => [q[0], Math.abs(q[1]) < 1e-7 * (1 + Math.abs(q[0])) ? 0 : q[1]]);
+}
+function cpoly(p, w) { let re = 0, im = 0; for (const a of p) { const t = re * 0 - im * w + a; im = re * w + im * 0; re = t; } return [re, im]; }
+function freq(num, den, w) { const [a, b] = cpoly(num, w), [c, d] = cpoly(den, w), q = c * c + d * d; return [(a * c + b * d) / q, (b * c - a * d) / q]; }
+function bode(num, den, ws) {
+  let prev = null, off = 0;
+  return ws.map(w => {
+    const [re, im] = freq(num, den, w); let ph = Math.atan2(im, re) * 180 / Math.PI;
+    if (prev !== null) { while (ph + off - prev > 180) off -= 360; while (ph + off - prev < -180) off += 360; }
+    ph += off; prev = ph; return { w, mag: Math.hypot(re, im), db: 20 * Math.log10(Math.hypot(re, im)), ph, re, im };
+  });
+}
+const logspace = (a, b, n) => Array.from({ length: n }, (_, i) => Math.pow(10, a + (b - a) * i / (n - 1)));
+
+/* ---- simulación de una función de transferencia (forma canónica controlable + RK4) ---- */
+function lsim(num, den, u, T, dt, n0) {
+  den = trim(den); const a0 = den[0]; const a = den.map(x => x / a0); num = num.map(x => x / a0);
+  const n = a.length - 1; while (num.length < n + 1) num = [0, ...num];
+  const b0 = num[0], cc = []; for (let i = 1; i <= n; i++) cc.push(num[i] - b0 * a[i]);
+  const f = (z, t) => { const d = new Array(n); for (let k = 0; k < n - 1; k++) d[k] = z[k + 1]; let s = u(t); for (let i = 1; i <= n; i++) s -= a[i] * z[n - i]; d[n - 1] = s; return d; };
+  const out = z => { let y = b0 * 0; for (let i = 1; i <= n; i++) y += cc[i - 1] * z[n - i]; return y; };
+  const N = Math.round(T / dt), every = Math.max(1, Math.round(N / (n0 || 1500)));
+  let z = new Array(n).fill(0); const tt = [], yy = [];
+  for (let k = 0; k <= N; k++) {
+    const t = k * dt;
+    if (k % every === 0) { tt.push(t); yy.push(out(z) + b0 * u(t)); }
+    if (n === 0) continue;
+    const k1 = f(z, t), z2 = z.map((v, i) => v + dt / 2 * k1[i]), k2 = f(z2, t + dt / 2), z3 = z.map((v, i) => v + dt / 2 * k2[i]), k3 = f(z3, t + dt / 2), z4 = z.map((v, i) => v + dt * k3[i]), k4 = f(z4, t + dt);
+    z = z.map((v, i) => v + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    if (!isFinite(z[0]) || Math.abs(out(z)) > 1e12) break;
+  }
+  return { t: tt, y: yy };
+}
+function stepDt(den, T) { const P = roots(den); const fast = Math.max(1e-9, ...P.map(p => Math.hypot(p[0], p[1]))); return Math.min(T / 3000, 0.25 / fast); }
+
+/* ---- gráficas en canvas ---- */
+function setupCv(box) {
+  const cv = box.querySelector("canvas"), W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  c.font = "13px Lato, sans-serif"; return { c, W, H };
+}
+function ticks(a, b, n) { const raw = (b - a) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p, r = []; for (let v = Math.ceil(a / st - 1e-9) * st; v <= b + 1e-9 * Math.abs(b || 1); v += st) r.push(+v.toFixed(10)); return r; }
+const dec = v => { const s = v.length > 1 ? v[1] - v[0] : 1; return s >= 1 ? 0 : Math.ceil(-Math.log10(s) - 1e-9); };
+function plotXY(id, o) {
+  const box = $(id); if (!box || !box.clientWidth) return;
+  const { c, W, H } = setupCv(box), L = o.L || 58, R = o.R || 14, Tp = 12, Bm = 30, w = W - L - R, h = H - Tp - Bm;
+  const ink = css("--ink"), mut = css("--mut"), line = css("--line");
+  let [x0, x1] = o.x, [y0, y1] = o.y; if (y1 - y0 < 1e-12) { y1 = y0 + 1; }
+  const lx = v => Math.log10(v);
+  const X = o.xlog ? v => L + w * (lx(v) - lx(x0)) / (lx(x1) - lx(x0)) : v => L + w * (v - x0) / (x1 - x0);
+  const Y = v => Tp + h * (1 - (Math.max(y0 - (y1 - y0), Math.min(y1 + (y1 - y0), v)) - y0) / (y1 - y0));
+  c.strokeStyle = line; c.fillStyle = mut; c.lineWidth = 1; c.textAlign = "right"; c.textBaseline = "middle";
+  const ty = o.yticks || ticks(y0, y1, h < 170 ? 4 : 5), dy = o.ydec != null ? o.ydec : dec(ty);
+  ty.forEach(v => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(L + w, Y(v)); c.stroke(); c.fillText(o.yfmt ? o.yfmt(v) : fmt(v, dy), L - 6, Y(v)); });
+  c.textAlign = "center"; c.textBaseline = "top";
+  if (o.xlog) {
+    for (let k = Math.floor(lx(x0)); k <= Math.ceil(lx(x1)); k++) for (let m = 1; m < 10; m++) {
+      const v = m * Math.pow(10, k); if (v < x0 * 0.999 || v > x1 * 1.001) continue;
+      c.globalAlpha = m === 1 ? 1 : 0.45; c.beginPath(); c.moveTo(X(v), Tp); c.lineTo(X(v), Tp + h); c.stroke(); c.globalAlpha = 1;
+      if (m === 1 && X(v) < L + w - c.measureText(o.xlab || "").width - 22) c.fillText(k >= 0 && k <= 3 ? fmt(v, 0) : k < 0 && k >= -3 ? fmt(v, -k) : "10^" + k, X(v), Tp + h + 6);
+    }
+  } else {
+    const tx = o.xticks || ticks(x0, x1, W < 520 ? 4 : 8), dx = dec(tx), xm = c.measureText(o.xlab || "").width + 22;
+    tx.forEach(v => { c.beginPath(); c.moveTo(X(v), Tp); c.lineTo(X(v), Tp + h); c.stroke(); if (X(v) < L + w - xm) c.fillText(o.xfmt ? o.xfmt(v) : fmt(v, dx), X(v), Tp + h + 6); });
+  }
+  c.textAlign = "right"; c.fillText(o.xlab || "", L + w, Tp + h + 6);
+  c.save(); c.translate(14, Tp + h / 2); c.rotate(-Math.PI / 2); c.textAlign = "center"; c.fillText(o.ylab || "", 0, -6); c.restore();
+  c.strokeStyle = ink; c.lineWidth = 1.2; c.beginPath(); c.moveTo(L, Tp); c.lineTo(L, Tp + h); c.lineTo(L + w, Tp + h); c.stroke();
+  (o.bands || []).forEach(b => { c.fillStyle = b.col; c.globalAlpha = b.a || 0.12; const yA = Y(b.y0), yB = Y(b.y1), xA = b.x0 != null ? X(b.x0) : L, xB = b.x1 != null ? X(b.x1) : L + w; c.fillRect(Math.max(L, Math.min(xA, xB)), Math.min(yA, yB), Math.min(L + w, Math.max(xA, xB)) - Math.max(L, Math.min(xA, xB)), Math.abs(yB - yA)); c.globalAlpha = 1; });
+  c.save(); c.beginPath(); c.rect(L, Tp - 2, w, h + 4); c.clip();
+  (o.hlines || []).forEach(l => { c.strokeStyle = l.col; c.lineWidth = l.w || 1.4; c.setLineDash(l.dash || [6, 5]); c.beginPath(); c.moveTo(L, Y(l.y)); c.lineTo(L + w, Y(l.y)); c.stroke(); c.setLineDash([]); if (l.label) { c.fillStyle = l.col; c.textAlign = l.left ? "left" : "right"; c.textBaseline = "bottom"; c.fillText(l.label, l.left ? L + 6 : L + w - 6, Y(l.y) - 2); } });
+  (o.vlines || []).forEach(l => { c.strokeStyle = l.col; c.lineWidth = l.w || 1.4; c.setLineDash(l.dash || [4, 4]); c.beginPath(); c.moveTo(X(l.x), Tp); c.lineTo(X(l.x), Tp + h); c.stroke(); c.setLineDash([]); if (l.label) { c.fillStyle = l.col; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(l.label, X(l.x) + 4, l.bottom ? Tp + h - 18 : Tp + (l.dy || 2)); } });
+  (o.series || []).forEach(s => { if (!s.x.length) return; c.strokeStyle = s.col; c.lineWidth = s.w || 2.4; c.setLineDash(s.dash || []); c.globalAlpha = s.a || 1; c.lineJoin = "round"; c.beginPath(); let first = true; s.x.forEach((xv, i) => { const yv = s.y[i]; if (!isFinite(yv) || (o.xlog && xv <= 0)) { first = true; return; } if (first) { c.moveTo(X(xv), Y(yv)); first = false; } else c.lineTo(X(xv), Y(yv)); }); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; });
+  (o.points || []).forEach(p => { c.fillStyle = p.col; c.strokeStyle = p.col; c.beginPath(); c.arc(X(p.x), Y(p.y), p.r || 5, 0, 7); p.hollow ? (c.lineWidth = 2, c.stroke()) : c.fill(); if (p.label) { c.textAlign = p.align || "left"; c.textBaseline = "bottom"; c.fillText(p.label, X(p.x) + (p.align === "right" ? -8 : 8), Y(p.y) - 4); } });
+  c.restore();
+  if (o.legend) { c.textAlign = "left"; c.textBaseline = "middle"; let yy = o.legendBottom ? Tp + h - 12 - 18 * (o.legend.length - 1) : Tp + 12; const lw = Math.max(...o.legend.map(l => c.measureText(l.label).width)) + 40; const xx = o.legendLeft ? L + 10 : L + w - lw; c.fillStyle = css("--bg"); c.globalAlpha = 0.85; c.fillRect(xx - 6, yy - 10, lw + 6, 18 * o.legend.length + 2); c.globalAlpha = 1; o.legend.forEach(l => { c.strokeStyle = l.col; c.lineWidth = 2.6; c.setLineDash(l.dash || []); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 24, yy); c.stroke(); c.setLineDash([]); c.fillStyle = ink; c.fillText(l.label, xx + 30, yy); yy += 18; }); }
+  if (o.note) { c.fillStyle = o.noteCol || mut; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(o.note, L + 8, Tp + 4); }
+  box._t = { L, w, x0, x1, xlog: o.xlog };
+  return { X, Y };
+}
+function polePlot(id, P, Z, G, o = {}) {
+  const box = $(id); if (!box || !box.clientWidth) return;
+  const { c, W, H } = setupCv(box), pad = 26, mut = css("--mut");
+  const pts = P.concat(Z || [], G || []), mags = pts.map(p => Math.hypot(p[0], p[1])).filter(m => m > 1e-12).sort((a, b) => b - a);
+  while (mags.length > 1 && mags[0] > 6 * mags[1] && !o.keepAll) mags.shift();
+  const Rr = o.R || 1.25 * (mags[0] || 1), maxRe = Math.max(0, ...pts.map(p => p[0]));
+  const right = Math.max(0.3 * Rr, Math.min(Rr, maxRe * 1.3)), sc = Math.min((W - 2 * pad) / (Rr + right), (H - 2 * pad) / (2 * Rr));
+  const ox = pad + Rr * sc + ((W - 2 * pad) - (Rr + right) * sc) / 2, oy = H / 2;
+  const Pp = p => [Math.max(8, Math.min(W - 8, ox + p[0] * sc)), Math.max(10, Math.min(H - 10, oy - p[1] * sc))];
+  c.fillStyle = css("--rhp"); c.fillRect(ox, 0, W - ox, H);
+  c.strokeStyle = css("--line"); c.lineWidth = 1; ticks(-Rr, Rr, 4).forEach(v => { if (!v) return; c.beginPath(); c.moveTo(0, oy - v * sc); c.lineTo(W, oy - v * sc); c.stroke(); c.beginPath(); c.moveTo(ox + v * sc, 0); c.lineTo(ox + v * sc, H); c.stroke(); });
+  if (o.wn) { c.strokeStyle = css("--az"); c.setLineDash([4, 4]); c.beginPath(); c.arc(ox, oy, o.wn * sc, Math.PI / 2, 3 * Math.PI / 2); c.stroke(); c.setLineDash([]); }
+  if (o.delta != null && o.delta < 1) { const a = Math.acos(o.delta); c.strokeStyle = css("--az"); c.setLineDash([2, 4]); c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox - Math.cos(a) * 2 * W, oy - Math.sin(a) * 2 * W); c.moveTo(ox, oy); c.lineTo(ox - Math.cos(a) * 2 * W, oy + Math.sin(a) * 2 * W); c.stroke(); c.setLineDash([]); }
+  c.strokeStyle = css("--ink"); c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, oy); c.lineTo(W, oy); c.moveTo(ox, 0); c.lineTo(ox, H); c.stroke();
+  c.fillStyle = mut; c.textAlign = "right"; c.textBaseline = "top"; c.fillText("Re", W - 6, oy + 4); c.textAlign = "left"; c.fillText("Im", ox + 5, 4);
+  const tk = ticks(0, Rr, 2).filter(v => v); if (tk.length) { const v = tk[tk.length - 1]; c.textAlign = "center"; c.textBaseline = "bottom"; c.fillText(fmtG(-v), ox - v * sc, H - 4); }
+  const cross = (p, col, s, lw) => { const [x, y] = Pp(p); c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y + s); c.moveTo(x + s, y - s); c.lineTo(x - s, y + s); c.stroke(); };
+  (G || []).forEach(p => cross(p, css("--ref"), 5, 2));
+  (o.ghost || []).forEach(p => cross(p, css("--ref"), 6, 2));
+  (Z || []).forEach(p => { const [x, y] = Pp(p); c.strokeStyle = css("--az"); c.lineWidth = 2.2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); });
+  P.forEach(p => cross(p, p[0] < -1e-9 ? css("--gr") : css("--bad"), 6.5, 3));
+  const off = P.filter(p => p[0] * sc < -(ox - 12));
+  if (off.length) { c.fillStyle = mut; c.textAlign = "left"; c.textBaseline = "bottom"; c.fillText("← " + off.map(p => fmtG(p[0])).join("; "), 6, H - 4); }
+  if (o.label !== false) { const st = P.every(p => p[0] < -1e-9); c.textAlign = "right"; c.textBaseline = "bottom"; c.fillStyle = st ? css("--ok") : css("--bad"); c.font = "700 13px Lato, sans-serif"; c.fillText(o.label || (st ? "estable" : "inestable"), W - 8, H - 6); }
+}
+function metricsHTML(el, items) { el.innerHTML = items.map(x => `<div class="${x[2] || ""}"><span>${x[0]}</span><b>${x[1]}</b>${x[3] ? `<small>${x[3]}</small>` : ""}</div>`).join(""); }
+function slider(k, rng, log) { // mapea 0..1000 a rango (log o lineal)
+  return { to: v => log ? Math.round(1000 * Math.log(v / rng[0]) / Math.log(rng[1] / rng[0])) : Math.round(1000 * (v - rng[0]) / (rng[1] - rng[0])),
+           from: s => log ? rng[0] * Math.pow(rng[1] / rng[0], s / 1000) : rng[0] + (rng[1] - rng[0]) * s / 1000 };
+}
+function watch(ids, draw) { const ro = new ResizeObserver(() => draw()); ids.forEach(i => $(i) && ro.observe($(i))); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); return ro; }
+
+const PL = {
+  a: { num: [200], den: [1, 12, 20, 0], w: [0.01, 100], Kc: [0.01, 20], Ti: [0.1, 100], Td: [0.01, 5], spec: [20, 0.5, 10], name: "alabeo",
+       law: "<i>G</i>(<i>s</i>) = 200/(<i>s</i>(<i>s</i> + 2)(<i>s</i> + 10))<small>Servo de alerones, dinámica de alabeo e integrador (tema 5). Tipo 1.</small>",
+       pre: [["P", 0.3, 5, 0.3, "P, K<sub>c</sub> = 0,3"], ["P", 0.8, 5, 0.3, "P, K<sub>c</sub> = 0,8"], ["PD", 1, 5, 0.3, "PD, K<sub>c</sub> = 1, T<sub>d</sub> = 0,3 s"]] },
+  t: { num: [1], den: [500, 2000, 50000], w: [0.5, 2000], Kc: [1e3, 1e7], Ti: [0.01, 10], Td: [0.001, 1], spec: [20, 0.1, 10], name: "tren",
+       law: "<i>G</i>(<i>s</i>) = 1/(500 <i>s</i>² + 2000 <i>s</i> + 50 000) m/N<small>Tren de aterrizaje: resonancia en 10 rad/s con δ = 0,2.</small>",
+       pre: [["P", 450000, 0.2, 0.05, "P, K<sub>c</sub> = 450 000"], ["PD", 450000, 0.2, 0.05, "PD, T<sub>d</sub> = 0,05 s"], ["PID", 450000, 0.2, 0.05, "PID, T<sub>i</sub> = 0,2 s, T<sub>d</sub> = 0,05 s"]] },
+  c: { num: [1], den: [1000, 18], w: [1e-4, 100], Kc: [1, 1e5], Ti: [1, 1000], Td: [0.1, 100], spec: [10, 20, 5], name: "coche",
+       law: "<i>G</i>(<i>s</i>) = 1/(1000 <i>s</i> + 18) (m/s)/N<small>Coche en torno a 100 km/h (tema 3). Primer orden.</small>",
+       pre: [["P", 200, 55.6, 1, "P, K<sub>c</sub> = 200"], ["PI", 200, 55.6, 1, "PI por cancelación, T<sub>i</sub> = 55,6 s"], ["PI", 200, 10, 1, "PI, T<sub>i</sub> = 10 s"]] } };
+const st = { p: "a", k: "P", Kc: 0.3, Ti: 5, Td: 0.3, spec: { a: [20, 0.5, 10], t: [20, 0.1, 10], c: [10, 20, 5] } };
+let SL = {}, R = null;
+const mk = () => ["Kc", "Ti", "Td"].forEach(k => SL[k] = slider(0, PL[st.p][k], true));
+document.querySelectorAll("#pa,#pt,#pc").forEach(b => b.onclick = () => { st.p = b.dataset.p; const x = PL[st.p].pre[0]; Object.assign(st, { k: x[0], Kc: x[1], Ti: x[2], Td: x[3] }); mk(); update(); });
+document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { st.k = b.dataset.k; update(); });
+["Kc", "Ti", "Td"].forEach(k => { $("s" + k).oninput = e => { st[k] = nice(SL[k].from(+e.target.value)); update(); }; $("n" + k).onchange = e => { const v = parse(e.target.value); if (v > 0) st[k] = v; update(); }; });
+[["eSO", 0], ["eTs", 1], ["eEp", 2]].forEach(([i, j]) => $(i).onchange = e => { const v = parse(e.target.value); if (v >= 0) st.spec[st.p][j] = v; update(); });
+$("pre").onclick = e => { const b = e.target.closest("button"); if (!b) return; const x = PL[st.p].pre[+b.dataset.i]; Object.assign(st, { k: x[0], Kc: x[1], Ti: x[2], Td: x[3] }); update(); };
+
+function ctrl() {
+  const { k, Kc, Ti, Td } = st;
+  if (k === "P") return [[Kc], [1]];
+  if (k === "PI") return [[Kc * Ti, Kc], [Ti, 0]];
+  if (k === "PD") return [[Kc * Td, Kc], [1]];
+  return [[Kc * Ti * Td, Kc * Ti, Kc], [Ti, 0]];
+}
+function calc() {
+  const P = PL[st.p], [nc, dc] = ctrl(), nL = pmul(nc, P.num), dL = pmul(dc, P.den), dT = padd(dL, nL);
+  const ws = logspace(Math.log10(P.w[0]), Math.log10(P.w[1]), 900), BL = bode(nL, dL, ws), BG = bode(P.num, P.den, ws);
+  let wc = NaN, Mf = NaN, w180 = NaN, Mg = Infinity;
+  for (let i = 1; i < BL.length; i++) {
+    if (isNaN(wc) && BL[i - 1].mag >= 1 && BL[i].mag < 1) { let a = ws[i - 1], b = ws[i]; for (let it = 0; it < 40; it++) { const m = Math.sqrt(a * b); bode(nL, dL, [m])[0].mag >= 1 ? a = m : b = m; } wc = Math.sqrt(a * b); const f = BL[i - 1].ph + (BL[i].ph - BL[i - 1].ph) * Math.log(wc / ws[i - 1]) / Math.log(ws[i] / ws[i - 1]); Mf = 180 + f; }
+    if (isNaN(w180) && BL[i - 1].ph > -180 && BL[i].ph <= -180) { const fr = (-180 - BL[i - 1].ph) / (BL[i].ph - BL[i - 1].ph); w180 = ws[i - 1] * Math.pow(ws[i] / ws[i - 1], fr); Mg = -20 * Math.log10(bode(nL, dL, [w180])[0].mag); }
+  }
+  const PT = roots(dT), stable = PT.every(p => p[0] < -1e-9), ZT = roots(nL);
+  const typ = dL.length - trim(dL).length + (() => { let t = 0, d = trim(dL); while (d.length > 1 && Math.abs(d[d.length - 1]) < 1e-12) { d = d.slice(0, -1); t++; } return t; })();
+  const K0 = typ ? Infinity : nL[nL.length - 1] / dL[dL.length - 1], yf = typ ? 1 : K0 / (1 + K0);
+  const eff = PT.filter(p => !ZT.some(z => Math.hypot(z[0] - p[0], z[1] - p[1]) < 1e-3 * (1 + Math.hypot(p[0], p[1]))));
+  const spec = st.spec[st.p];
+  let T = stable ? 6 / Math.min(...eff.map(p => -p[0])) : 6 / Math.max(...PT.map(p => Math.max(p[0], 1e-3)));
+  T = Math.min(Math.max(T, 2 * spec[1]), 40 * spec[1]);
+  const r = lsim(nL, dT, () => 1, T, stepDt(dT, T), 1500);
+  let mx = -Infinity, ts = NaN, te = 0; r.t.forEach((t, i) => { const y = r.y[i]; if (y > mx) mx = y; if (isNaN(ts) && y >= yf * 0.9999) ts = t; if (Math.abs(y - yf) > 0.05 * yf) te = t; });
+  const SO = stable && mx > yf * 1.0005 ? 100 * (mx - yf) / yf : 0;
+  return { ws, BL, BG, wc, Mf, w180, Mg, stable, typ, yf, ep: 100 * (1 - yf), t: r.t, y: r.y, T, SO, ts, te, PT };
+}
+function sync() {
+  ["a", "t", "c"].forEach(p => $("p" + p).setAttribute("aria-pressed", st.p === p));
+  ["P", "PI", "PD", "PID"].forEach(k => $("k" + k).setAttribute("aria-pressed", st.k === k));
+  ["Kc", "Ti", "Td"].forEach(k => { $("s" + k).value = SL[k].to(st[k]); $("n" + k).value = fmtG(st[k]); });
+  $("qTi").classList.toggle("off", !st.k.includes("I")); $("qTd").classList.toggle("off", !st.k.includes("D"));
+  const sp = st.spec[st.p]; $("eSO").value = fmtG(sp[0]); $("eTs").value = fmtG(sp[1]); $("eEp").value = fmtG(sp[2]);
+  $("lawG").innerHTML = PL[st.p].law;
+  const I = st.k.includes("I"), D = st.k.includes("D");
+  $("lawC").innerHTML = `<i>C</i>(<i>s</i>) = ${fmtG(st.Kc)}${I || D ? " (1" + (I ? ` + 1/(${fmtG(st.Ti)} <i>s</i>)` : "") + (D ? ` + ${fmtG(st.Td)} <i>s</i>` : "") + ")" : ""}`;
+  $("tr").innerHTML = `Traducción: M<sub>f</sub> ≥ ${fmt(Math.max(0, 70 - sp[0]), 0)}° y ω<sub>c</sub> ≥ ${fmtG(Math.PI / (2 * sp[1]))} rad/s.`;
+  $("pre").innerHTML = PL[st.p].pre.map((x, i) => `<button data-i="${i}">${x[4]}</button>`).join("");
+}
+function show() {
+  const sp = st.spec[st.p], ok = (c) => c ? "good" : "warn";
+  const cSO = R.stable && R.SO <= sp[0], cTs = R.stable && R.ts <= sp[1], cEp = R.stable && R.ep <= sp[2] + 1e-9;
+  metricsHTML($("met"), [
+    ["Frecuencia de corte ω<sub>c</sub>", isFinite(R.wc) ? fmtG(R.wc) + " rad/s" : "—", isFinite(R.wc) ? ok(R.wc >= Math.PI / (2 * sp[1])) : ""],
+    ["Margen de fase", isFinite(R.Mf) ? fmt(R.Mf, 0) + "°" : "—", isFinite(R.Mf) ? ok(R.Mf >= 70 - sp[0]) : ""],
+    ["Margen de ganancia", isFinite(R.Mg) ? fmt(R.Mg, 1) + " dB" : "∞", "", isFinite(R.Mg) ? "×" + fmtG(Math.pow(10, R.Mg / 20)) + " en ω = " + fmtG(R.w180) : ""],
+    ["Sobreoscilación", R.stable ? fmt(R.SO, 0) + " %" : "—", ok(cSO)],
+    ["Tiempo de subida", R.stable && isFinite(R.ts) ? fmtG(R.ts) + " s" : "—", ok(cTs)],
+    ["Error de posición", R.stable ? fmt(R.ep, 1) + " %" : "—", ok(cEp)]]);
+  const v = $("verd"), n = [cSO, cTs, cEp].filter(Boolean).length;
+  v.className = "verdict " + (R.stable && n === 3 ? "good" : "warn");
+  v.textContent = !R.stable ? "El lazo cerrado es inestable: el Nyquist rodea el −1 (margen de fase o de ganancia negativos)." : n === 3 ? "Cumple las tres especificaciones." : `Cumple ${n} de 3 especificaciones: ${[cSO ? "" : "sobreoscilación", cTs ? "" : "rapidez", cEp ? "" : "error"].filter(Boolean).join(", ")} sin cumplir.`;
+}
+function draw() {
+  if (!R) return;
+  const G = css("--gr"), A = css("--az"), Rf = css("--ref"), Bd = css("--bad"), O = css("--oc"), sp = st.spec[st.p];
+  const wcq = Math.PI / (2 * sp[1]), Mfq = Math.max(0, 70 - sp[0]);
+  const dbs = R.BL.map(b => b.db).concat(R.BG.map(b => b.db)).filter(isFinite), dlo = Math.max(Math.min(...dbs), -120), dhi = Math.min(Math.max(...dbs), 120);
+  plotXY("fM", { x: [R.ws[0], R.ws[R.ws.length - 1]], xlog: true, y: [Math.floor(dlo / 20) * 20, Math.ceil(dhi / 20) * 20], xlab: "ω (rad/s)", ylab: "dB",
+    series: [{ x: R.ws, y: R.BG.map(b => b.db), col: Rf, w: 1.8, dash: [6, 4] }, { x: R.ws, y: R.BL.map(b => b.db), col: G }],
+    hlines: [{ y: 0, col: css("--ink"), dash: [], w: 1 }], vlines: [{ x: wcq, col: A, label: "ωc pedida" }].concat(isFinite(R.wc) ? [{ x: R.wc, col: G, label: "ωc", dy: 18 }] : []),
+    points: isFinite(R.wc) ? [{ x: R.wc, y: 0, col: G }] : [] });
+  const phs = R.BL.map(b => b.ph).concat(R.BG.map(b => b.ph)), plo = Math.max(-360, Math.floor(Math.min(...phs) / 45) * 45), phi = Math.min(90, Math.ceil(Math.max(...phs) / 45) * 45), pt = []; for (let v = plo; v <= phi; v += 45) pt.push(v);
+  plotXY("fF", { x: [R.ws[0], R.ws[R.ws.length - 1]], xlog: true, y: [plo - 5, phi + 5], yticks: pt, xlab: "ω (rad/s)", ylab: "fase (°)",
+    series: [{ x: R.ws, y: R.BG.map(b => b.ph), col: Rf, w: 1.8, dash: [6, 4] }, { x: R.ws, y: R.BL.map(b => b.ph), col: G }],
+    hlines: [{ y: -180, col: css("--ink"), dash: [], w: 1 }, { y: -180 + Mfq, col: A, label: "Mf pedido", left: true }],
+    vlines: isFinite(R.wc) ? [{ x: R.wc, col: G, label: "Mf = " + fmt(R.Mf, 0) + "°", bottom: true }] : [],
+    points: isFinite(R.wc) ? [{ x: R.wc, y: R.Mf - 180, col: G }] : [] });
+  const ny = R.BL.filter(b => b.mag < 40);
+  const bN = $("fN"), rN = Math.max(0.5, (bN.clientHeight - 42) / Math.max(1, bN.clientWidth - 60)), ySp = 4.5 * rN;
+  plotXY("fN", { x: [-3, 1.5], y: [-0.5 - ySp / 2, -0.5 + ySp / 2], xlab: "Re", ylab: "Im", L: 46,
+    series: [{ x: Array.from({ length: 121 }, (_, i) => Math.cos(i * Math.PI / 60)), y: Array.from({ length: 121 }, (_, i) => Math.sin(i * Math.PI / 60)), col: Rf, w: 1, dash: [3, 4] },
+             { x: ny.map(b => b.re), y: ny.map(b => -b.im), col: G, w: 1.4, dash: [4, 4], a: 0.6 }, { x: ny.map(b => b.re), y: ny.map(b => b.im), col: G }],
+    hlines: [{ y: 0, col: css("--ink"), dash: [], w: 1 }], vlines: [{ x: 0, col: css("--ink"), dash: [], w: 1 }],
+    points: [{ x: -1, y: 0, col: Bd, r: 6, label: "−1" }] });
+  const ys = R.y.filter(isFinite), ylo = Math.min(0, ...ys), yhi = Math.max(1.3, ...ys);
+  plotXY("fS", { x: [0, R.T], y: [Math.max(ylo, -2), Math.min(yhi * 1.05, 3)], xlab: "t (s)", ylab: "y(t)",
+    series: [{ x: R.t, y: R.y, col: G }], hlines: [{ y: 1, col: Rf, label: "referencia" }, { y: R.yf * (1 + sp[0] / 100), col: Bd, label: "SO máxima", left: true }],
+    vlines: [{ x: sp[1], col: A, label: "ts pedido" }] });
+}
+function update() { sync(); R = calc(); show(); draw(); }
+mk(); watch(["fM", "fF", "fN", "fS"], draw); update();
+}
+</script>
+</body>
+</html>

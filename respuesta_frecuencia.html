@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Respuesta en frecuencia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a lab bench for 2nd-year control, calm and exact
+   IDEA a sine-test rig: a generator, the system and an oscilloscope, with the Bode chart filling in point by point
+   PICTURE input and output sines drawn large with amplitude and delay marked, the Bode beside them
+   COLOUR white, ochre for the input, maroon for the output and the Bode, blue for measured points
+   TYPE Source Serif 4 bold + Lato, as in the slides
+   LAYOUT laptop: controls | plots; phone: controls, plots */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110f);--ink:light-dark(#2d2d2d,#ece6e3);--mut:light-dark(#6b6b6b,#a99f9b);--line:light-dark(#e3dcdc,#3a302d);--panel:light-dark(#f7f1f2,#211917);--gr:light-dark(#8B1E3F,#e07a98);--oc:light-dark(#B5791F,#e3a64a);--az:light-dark(#1F6F8B,#6cc0dc);--ok:light-dark(#2E7D4F,#6fcf97);--bad:light-dark(#c0392b,#ff7b6b);--ref:light-dark(#8a8a8a,#8f8682);--rhp:light-dark(#fbeaea,#3a1d1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Lato,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(3vw,16px);max-width:1440px;margin:0 auto}
+h1{font:700 clamp(28px,3.4vw,40px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:0 0 6px;color:var(--gr);text-wrap:balance}
+.sub{margin:0;color:var(--mut);max-width:80ch}
+.sub b{color:var(--ink);white-space:nowrap}
+h2{font:700 17px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 10px;color:var(--gr)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 0}
+.tabs button{font:700 15px Lato,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--gr);border-radius:22px;background:transparent;color:var(--gr);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--gr);color:var(--bg)}
+.grid{display:grid;gap:16px;margin-top:16px;grid-template-columns:310px minmax(0,1fr)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h2+p{margin-top:-4px}
+.par{margin-bottom:10px}
+.par.off{opacity:.38}
+.par .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.par label{font-weight:700}
+.par .u{color:var(--mut);font-size:14px;white-space:nowrap}
+.num{font:16px Lato,sans-serif;width:7em;text-align:right;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--gr);height:30px;margin:2px 0 0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--gr);border-radius:9px;overflow:hidden;margin-bottom:12px}
+.seg button{font:700 15px Lato,sans-serif;min-height:42px;border:0;background:transparent;color:var(--gr);cursor:pointer}
+.seg button+button{border-left:1px solid var(--gr)}
+.seg button[aria-pressed=true]{background:var(--gr);color:var(--bg)}
+.law{font:16px/1.4 "Source Serif 4",Georgia,serif;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:4px 0 12px;overflow-wrap:anywhere}
+.law small{font:13px Lato,sans-serif;color:var(--mut);display:block;white-space:normal}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.btns button{font:14px Lato,sans-serif;min-height:40px;padding:0 12px;border:1px solid var(--gr);border-radius:8px;background:var(--bg);color:var(--gr);cursor:pointer}
+.btns button.pri{background:var(--gr);color:var(--bg)}
+.chk{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--gr);flex:none}
+select{font:16px Lato,sans-serif;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:2px 6px;width:100%;margin-bottom:10px}
+button:hover{outline:2px solid color-mix(in srgb,var(--gr) 35%,transparent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--az);outline-offset:2px}
+.met{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-bottom:12px}
+.met div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.met span{display:block;font-size:13px;color:var(--mut)}
+.met b{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.met small{display:block;font-size:13px;color:var(--mut)}
+.met .good b{color:var(--ok)}.met .warn b{color:var(--bad)}
+.figs{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.figs .wide{grid-column:1/-1}
+@media(max-width:820px){.figs{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;height:300px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.fig.s{height:250px}.fig.t{height:340px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:14px;color:var(--mut);margin:4px 2px 0}
+.note{font-size:14px;color:var(--mut);margin:14px 0 0;max-width:110ch}
+.hid{display:none!important}
+.verdict{border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:700;border:1px solid var(--line)}
+.verdict.good{color:var(--ok)}.verdict.warn{color:var(--bad)}
+.hint{display:block;font-size:13px;color:var(--mut)}
+
+</style>
+</head>
+<body>
+<main class="band">
+<h1>Respuesta en frecuencia: ¿qué hace un sistema con un seno?</h1>
+<p class="sub">Mete un seno de frecuencia ω. Si el sistema es estable, tras el transitorio sale otro seno de la misma frecuencia, con la amplitud multiplicada por |G(jω)| y desfasado φ. Mide varios puntos y construye tú el diagrama de Bode.</p>
+
+<div class="grid">
+<section class="panel" aria-label="Ensayo">
+<h2>Sistema</h2>
+<div class="seg" role="group" aria-label="Sistema"><button id="pc" data-p="c">Coche</button><button id="pt" data-p="t">Tren de aterrizaje</button></div>
+<div class="law" id="law"></div>
+<h2>Entrada senoidal</h2>
+<div class="par"><div class="top"><label for="sw">Frecuencia ω</label><span><input class="num" id="nw"> <span class="u">rad/s</span></span></div><input type="range" id="sw" min="0" max="1000"></div>
+<div class="par"><div class="top"><label for="nA">Amplitud</label><span><input class="num" id="nA"> <span class="u" id="uA"></span></span></div></div>
+<label class="chk"><input type="checkbox" id="ctr"> Empezar en reposo (ver el transitorio)</label>
+<label class="chk"><input type="checkbox" id="cno"> Ruido en la medida</label>
+<h2>Identificación</h2>
+<div class="btns"><button class="pri" id="bm">Medir este punto</button><button id="bsw">Barrido de 12 frecuencias</button><button id="bcl">Borrar medidas</button></div>
+<label class="chk"><input type="checkbox" id="chide"> Ocultar el Bode teórico</label>
+<p class="cap">Cada medida ajusta un seno a los dos últimos periodos de la salida, como en un ensayo real.</p>
+</section>
+
+<section aria-label="Resultado">
+<div class="met" id="met"></div>
+<div class="figs">
+<div class="wide"><div class="fig s" id="fu"><canvas></canvas></div><p class="cap" id="cu"></p></div>
+<div class="wide"><div class="fig" id="fy"><canvas></canvas></div><p class="cap" id="cy"></p></div>
+<div><div class="fig" id="fm"><canvas></canvas></div><p class="cap">Módulo |G(jω)| en dB</p></div>
+<div><div class="fig" id="fp"><canvas></canvas></div><p class="cap">Fase φ en grados</p></div>
+</div>
+</section>
+</div>
+<p class="note">Coche: G(s) = 0,2/(55,6 s + 1) (km/h)/N, en torno a 100 km/h. Tren: G(s) = 2·100/(s² + 4 s + 100) cm/kN (δ = 0,2, ω<sub>n</sub> = 10 rad/s). |G|<sub>dB</sub> = 20 log<sub>10</sub>|G|. Control Automático, 2.º GIA, Universidad de Sevilla.</p>
+</main>
+<script>
+{
+/* ===== Biblioteca común de las demos de Control Automático (GIA, US) ===== */
+const $ = id => document.getElementById(id);
+function fmt(v, d) {
+  if (!isFinite(v)) return "—";
+  let s = Math.abs(v).toFixed(d), [a, b] = s.split(".");
+  if (a.length > 4) a = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return (v < 0 && +s !== 0 ? "−" : "") + a + (b ? "," + b : "");
+}
+const fmtG = v => { if (v === 0) return "0"; const a = Math.abs(v); return fmt(v, a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : a >= 0.1 ? 3 : 4); };
+const parse = s => parseFloat(String(s).replace(/\s/g, "").replace("−", "-").replace(",", "."));
+const nice = v => { if (!v) return 0; const p = Math.pow(10, Math.floor(Math.log10(Math.abs(v))) - 1); return Math.round(v / p) * p; };
+const probe = document.createElement("i"); probe.style.display = "none"; document.body.appendChild(probe);
+const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+
+/* ---- polinomios, raíces y respuesta en frecuencia ---- */
+const padd = (a, b) => { const n = Math.max(a.length, b.length), r = []; for (let i = 0; i < n; i++) r.push((a[a.length - n + i] || 0) + (b[b.length - n + i] || 0)); return r; };
+const pmul = (a, b) => { const r = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => r[i + j] += x * y)); return r; };
+const psc = (a, k) => a.map(x => x * k);
+const trim = p => { p = p.slice(); while (p.length > 1 && Math.abs(p[0]) < 1e-14 * Math.max(...p.map(Math.abs))) p.shift(); return p; };
+function roots(p) {
+  p = trim(p); const n = p.length - 1; if (n < 1) return [];
+  const c = p.map(x => x / p[0]), R = 1 + Math.max(...c.slice(1).map(Math.abs));
+  let z = Array.from({ length: n }, (_, k) => [R * 0.9 * Math.cos(2 * Math.PI * k / n + 0.4), R * 0.9 * Math.sin(2 * Math.PI * k / n + 0.4)]);
+  const ev = q => { let re = 1, im = 0; for (let i = 1; i <= n; i++) { const t = re * q[0] - im * q[1] + c[i]; im = re * q[1] + im * q[0]; re = t; } return [re, im]; };
+  for (let it = 0; it < 1000; it++) {
+    let mv = 0;
+    z = z.map((zi, i) => {
+      let [nr, ni] = ev(zi), dr = 1, di = 0;
+      z.forEach((zj, j) => { if (j !== i) { const a = zi[0] - zj[0], b = zi[1] - zj[1], t = dr * a - di * b; di = dr * b + di * a; dr = t; } });
+      const den = dr * dr + di * di || 1e-30, qr = (nr * dr + ni * di) / den, qi = (ni * dr - nr * di) / den;
+      mv = Math.max(mv, Math.hypot(qr, qi) / (1 + Math.hypot(zi[0], zi[1])));
+      return [zi[0] - qr, zi[1] - qi];
+    });
+    if (mv < 1e-14) break;
+  }
+  return z.map(q => [q[0], Math.abs(q[1]) < 1e-7 * (1 + Math.abs(q[0])) ? 0 : q[1]]);
+}
+function cpoly(p, w) { let re = 0, im = 0; for (const a of p) { const t = re * 0 - im * w + a; im = re * w + im * 0; re = t; } return [re, im]; }
+function freq(num, den, w) { const [a, b] = cpoly(num, w), [c, d] = cpoly(den, w), q = c * c + d * d; return [(a * c + b * d) / q, (b * c - a * d) / q]; }
+function bode(num, den, ws) {
+  let prev = null, off = 0;
+  return ws.map(w => {
+    const [re, im] = freq(num, den, w); let ph = Math.atan2(im, re) * 180 / Math.PI;
+    if (prev !== null) { while (ph + off - prev > 180) off -= 360; while (ph + off - prev < -180) off += 360; }
+    ph += off; prev = ph; return { w, mag: Math.hypot(re, im), db: 20 * Math.log10(Math.hypot(re, im)), ph, re, im };
+  });
+}
+const logspace = (a, b, n) => Array.from({ length: n }, (_, i) => Math.pow(10, a + (b - a) * i / (n - 1)));
+
+/* ---- simulación de una función de transferencia (forma canónica controlable + RK4) ---- */
+function lsim(num, den, u, T, dt, n0) {
+  den = trim(den); const a0 = den[0]; const a = den.map(x => x / a0); num = num.map(x => x / a0);
+  const n = a.length - 1; while (num.length < n + 1) num = [0, ...num];
+  const b0 = num[0], cc = []; for (let i = 1; i <= n; i++) cc.push(num[i] - b0 * a[i]);
+  const f = (z, t) => { const d = new Array(n); for (let k = 0; k < n - 1; k++) d[k] = z[k + 1]; let s = u(t); for (let i = 1; i <= n; i++) s -= a[i] * z[n - i]; d[n - 1] = s; return d; };
+  const out = z => { let y = b0 * 0; for (let i = 1; i <= n; i++) y += cc[i - 1] * z[n - i]; return y; };
+  const N = Math.round(T / dt), every = Math.max(1, Math.round(N / (n0 || 1500)));
+  let z = new Array(n).fill(0); const tt = [], yy = [];
+  for (let k = 0; k <= N; k++) {
+    const t = k * dt;
+    if (k % every === 0) { tt.push(t); yy.push(out(z) + b0 * u(t)); }
+    if (n === 0) continue;
+    const k1 = f(z, t), z2 = z.map((v, i) => v + dt / 2 * k1[i]), k2 = f(z2, t + dt / 2), z3 = z.map((v, i) => v + dt / 2 * k2[i]), k3 = f(z3, t + dt / 2), z4 = z.map((v, i) => v + dt * k3[i]), k4 = f(z4, t + dt);
+    z = z.map((v, i) => v + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    if (!isFinite(z[0]) || Math.abs(out(z)) > 1e12) break;
+  }
+  return { t: tt, y: yy };
+}
+function stepDt(den, T) { const P = roots(den); const fast = Math.max(1e-9, ...P.map(p => Math.hypot(p[0], p[1]))); return Math.min(T / 3000, 0.25 / fast); }
+
+/* ---- gráficas en canvas ---- */
+function setupCv(box) {
+  const cv = box.querySelector("canvas"), W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  c.font = "13px Lato, sans-serif"; return { c, W, H };
+}
+function ticks(a, b, n) { const raw = (b - a) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p, r = []; for (let v = Math.ceil(a / st - 1e-9) * st; v <= b + 1e-9 * Math.abs(b || 1); v += st) r.push(+v.toFixed(10)); return r; }
+const dec = v => { const s = v.length > 1 ? v[1] - v[0] : 1; return s >= 1 ? 0 : Math.ceil(-Math.log10(s) - 1e-9); };
+function plotXY(id, o) {
+  const box = $(id); if (!box || !box.clientWidth) return;
+  const { c, W, H } = setupCv(box), L = o.L || 58, R = o.R || 14, Tp = 12, Bm = 30, w = W - L - R, h = H - Tp - Bm;
+  const ink = css("--ink"), mut = css("--mut"), line = css("--line");
+  let [x0, x1] = o.x, [y0, y1] = o.y; if (y1 - y0 < 1e-12) { y1 = y0 + 1; }
+  const lx = v => Math.log10(v);
+  const X = o.xlog ? v => L + w * (lx(v) - lx(x0)) / (lx(x1) - lx(x0)) : v => L + w * (v - x0) / (x1 - x0);
+  const Y = v => Tp + h * (1 - (Math.max(y0 - (y1 - y0), Math.min(y1 + (y1 - y0), v)) - y0) / (y1 - y0));
+  c.strokeStyle = line; c.fillStyle = mut; c.lineWidth = 1; c.textAlign = "right"; c.textBaseline = "middle";
+  const ty = o.yticks || ticks(y0, y1, h < 170 ? 4 : 5), dy = o.ydec != null ? o.ydec : dec(ty);
+  ty.forEach(v => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(L + w, Y(v)); c.stroke(); c.fillText(o.yfmt ? o.yfmt(v) : fmt(v, dy), L - 6, Y(v)); });
+  c.textAlign = "center"; c.textBaseline = "top";
+  if (o.xlog) {
+    for (let k = Math.floor(lx(x0)); k <= Math.ceil(lx(x1)); k++) for (let m = 1; m < 10; m++) {
+      const v = m * Math.pow(10, k); if (v < x0 * 0.999 || v > x1 * 1.001) continue;
+      c.globalAlpha = m === 1 ? 1 : 0.45; c.beginPath(); c.moveTo(X(v), Tp); c.lineTo(X(v), Tp + h); c.stroke(); c.globalAlpha = 1;
+      if (m === 1 && X(v) < L + w - c.measureText(o.xlab || "").width - 22) c.fillText(k >= 0 && k <= 3 ? fmt(v, 0) : k < 0 && k >= -3 ? fmt(v, -k) : "10^" + k, X(v), Tp + h + 6);
+    }
+  } else {
+    const tx = o.xticks || ticks(x0, x1, W < 520 ? 4 : 8), dx = dec(tx), xm = c.measureText(o.xlab || "").width + 22;
+    tx.forEach(v => { c.beginPath(); c.moveTo(X(v), Tp); c.lineTo(X(v), Tp + h); c.stroke(); if (X(v) < L + w - xm) c.fillText(o.xfmt ? o.xfmt(v) : fmt(v, dx), X(v), Tp + h + 6); });
+  }
+  c.textAlign = "right"; c.fillText(o.xlab || "", L + w, Tp + h + 6);
+  c.save(); c.translate(14, Tp + h / 2); c.rotate(-Math.PI / 2); c.textAlign = "center"; c.fillText(o.ylab || "", 0, -6); c.restore();
+  c.strokeStyle = ink; c.lineWidth = 1.2; c.beginPath(); c.moveTo(L, Tp); c.lineTo(L, Tp + h); c.lineTo(L + w, Tp + h); c.stroke();
+  (o.bands || []).forEach(b => { c.fillStyle = b.col; c.globalAlpha = b.a || 0.12; const yA = Y(b.y0), yB = Y(b.y1), xA = b.x0 != null ? X(b.x0) : L, xB = b.x1 != null ? X(b.x1) : L + w; c.fillRect(Math.max(L, Math.min(xA, xB)), Math.min(yA, yB), Math.min(L + w, Math.max(xA, xB)) - Math.max(L, Math.min(xA, xB)), Math.abs(yB - yA)); c.globalAlpha = 1; });
+  c.save(); c.beginPath(); c.rect(L, Tp - 2, w, h + 4); c.clip();
+  (o.hlines || []).forEach(l => { c.strokeStyle = l.col; c.lineWidth = l.w || 1.4; c.setLineDash(l.dash || [6, 5]); c.beginPath(); c.moveTo(L, Y(l.y)); c.lineTo(L + w, Y(l.y)); c.stroke(); c.setLineDash([]); if (l.label) { c.fillStyle = l.col; c.textAlign = l.left ? "left" : "right"; c.textBaseline = "bottom"; c.fillText(l.label, l.left ? L + 6 : L + w - 6, Y(l.y) - 2); } });
+  (o.vlines || []).forEach(l => { c.strokeStyle = l.col; c.lineWidth = l.w || 1.4; c.setLineDash(l.dash || [4, 4]); c.beginPath(); c.moveTo(X(l.x), Tp); c.lineTo(X(l.x), Tp + h); c.stroke(); c.setLineDash([]); if (l.label) { c.fillStyle = l.col; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(l.label, X(l.x) + 4, l.bottom ? Tp + h - 18 : Tp + (l.dy || 2)); } });
+  (o.series || []).forEach(s => { if (!s.x.length) return; c.strokeStyle = s.col; c.lineWidth = s.w || 2.4; c.setLineDash(s.dash || []); c.globalAlpha = s.a || 1; c.lineJoin = "round"; c.beginPath(); let first = true; s.x.forEach((xv, i) => { const yv = s.y[i]; if (!isFinite(yv) || (o.xlog && xv <= 0)) { first = true; return; } if (first) { c.moveTo(X(xv), Y(yv)); first = false; } else c.lineTo(X(xv), Y(yv)); }); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; });
+  (o.points || []).forEach(p => { c.fillStyle = p.col; c.strokeStyle = p.col; c.beginPath(); c.arc(X(p.x), Y(p.y), p.r || 5, 0, 7); p.hollow ? (c.lineWidth = 2, c.stroke()) : c.fill(); if (p.label) { c.textAlign = p.align || "left"; c.textBaseline = "bottom"; c.fillText(p.label, X(p.x) + (p.align === "right" ? -8 : 8), Y(p.y) - 4); } });
+  c.restore();
+  if (o.legend) { c.textAlign = "left"; c.textBaseline = "middle"; let yy = o.legendBottom ? Tp + h - 12 - 18 * (o.legend.length - 1) : Tp + 12; const lw = Math.max(...o.legend.map(l => c.measureText(l.label).width)) + 40; const xx = o.legendLeft ? L + 10 : L + w - lw; c.fillStyle = css("--bg"); c.globalAlpha = 0.85; c.fillRect(xx - 6, yy - 10, lw + 6, 18 * o.legend.length + 2); c.globalAlpha = 1; o.legend.forEach(l => { c.strokeStyle = l.col; c.lineWidth = 2.6; c.setLineDash(l.dash || []); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 24, yy); c.stroke(); c.setLineDash([]); c.fillStyle = ink; c.fillText(l.label, xx + 30, yy); yy += 18; }); }
+  if (o.note) { c.fillStyle = o.noteCol || mut; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(o.note, L + 8, Tp + 4); }
+  box._t = { L, w, x0, x1, xlog: o.xlog };
+  return { X, Y };
+}
+function polePlot(id, P, Z, G, o = {}) {
+  const box = $(id); if (!box || !box.clientWidth) return;
+  const { c, W, H } = setupCv(box), pad = 26, mut = css("--mut");
+  const pts = P.concat(Z || [], G || []), mags = pts.map(p => Math.hypot(p[0], p[1])).filter(m => m > 1e-12).sort((a, b) => b - a);
+  while (mags.length > 1 && mags[0] > 6 * mags[1] && !o.keepAll) mags.shift();
+  const Rr = o.R || 1.25 * (mags[0] || 1), maxRe = Math.max(0, ...pts.map(p => p[0]));
+  const right = Math.max(0.3 * Rr, Math.min(Rr, maxRe * 1.3)), sc = Math.min((W - 2 * pad) / (Rr + right), (H - 2 * pad) / (2 * Rr));
+  const ox = pad + Rr * sc + ((W - 2 * pad) - (Rr + right) * sc) / 2, oy = H / 2;
+  const Pp = p => [Math.max(8, Math.min(W - 8, ox + p[0] * sc)), Math.max(10, Math.min(H - 10, oy - p[1] * sc))];
+  c.fillStyle = css("--rhp"); c.fillRect(ox, 0, W - ox, H);
+  c.strokeStyle = css("--line"); c.lineWidth = 1; ticks(-Rr, Rr, 4).forEach(v => { if (!v) return; c.beginPath(); c.moveTo(0, oy - v * sc); c.lineTo(W, oy - v * sc); c.stroke(); c.beginPath(); c.moveTo(ox + v * sc, 0); c.lineTo(ox + v * sc, H); c.stroke(); });
+  if (o.wn) { c.strokeStyle = css("--az"); c.setLineDash([4, 4]); c.beginPath(); c.arc(ox, oy, o.wn * sc, Math.PI / 2, 3 * Math.PI / 2); c.stroke(); c.setLineDash([]); }
+  if (o.delta != null && o.delta < 1) { const a = Math.acos(o.delta); c.strokeStyle = css("--az"); c.setLineDash([2, 4]); c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox - Math.cos(a) * 2 * W, oy - Math.sin(a) * 2 * W); c.moveTo(ox, oy); c.lineTo(ox - Math.cos(a) * 2 * W, oy + Math.sin(a) * 2 * W); c.stroke(); c.setLineDash([]); }
+  c.strokeStyle = css("--ink"); c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, oy); c.lineTo(W, oy); c.moveTo(ox, 0); c.lineTo(ox, H); c.stroke();
+  c.fillStyle = mut; c.textAlign = "right"; c.textBaseline = "top"; c.fillText("Re", W - 6, oy + 4); c.textAlign = "left"; c.fillText("Im", ox + 5, 4);
+  const tk = ticks(0, Rr, 2).filter(v => v); if (tk.length) { const v = tk[tk.length - 1]; c.textAlign = "center"; c.textBaseline = "bottom"; c.fillText(fmtG(-v), ox - v * sc, H - 4); }
+  const cross = (p, col, s, lw) => { const [x, y] = Pp(p); c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y + s); c.moveTo(x + s, y - s); c.lineTo(x - s, y + s); c.stroke(); };
+  (G || []).forEach(p => cross(p, css("--ref"), 5, 2));
+  (o.ghost || []).forEach(p => cross(p, css("--ref"), 6, 2));
+  (Z || []).forEach(p => { const [x, y] = Pp(p); c.strokeStyle = css("--az"); c.lineWidth = 2.2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); });
+  P.forEach(p => cross(p, p[0] < -1e-9 ? css("--gr") : css("--bad"), 6.5, 3));
+  const off = P.filter(p => p[0] * sc < -(ox - 12));
+  if (off.length) { c.fillStyle = mut; c.textAlign = "left"; c.textBaseline = "bottom"; c.fillText("← " + off.map(p => fmtG(p[0])).join("; "), 6, H - 4); }
+  if (o.label !== false) { const st = P.every(p => p[0] < -1e-9); c.textAlign = "right"; c.textBaseline = "bottom"; c.fillStyle = st ? css("--ok") : css("--bad"); c.font = "700 13px Lato, sans-serif"; c.fillText(o.label || (st ? "estable" : "inestable"), W - 8, H - 6); }
+}
+function metricsHTML(el, items) { el.innerHTML = items.map(x => `<div class="${x[2] || ""}"><span>${x[0]}</span><b>${x[1]}</b>${x[3] ? `<small>${x[3]}</small>` : ""}</div>`).join(""); }
+function slider(k, rng, log) { // mapea 0..1000 a rango (log o lineal)
+  return { to: v => log ? Math.round(1000 * Math.log(v / rng[0]) / Math.log(rng[1] / rng[0])) : Math.round(1000 * (v - rng[0]) / (rng[1] - rng[0])),
+           from: s => log ? rng[0] * Math.pow(rng[1] / rng[0], s / 1000) : rng[0] + (rng[1] - rng[0]) * s / 1000 };
+}
+function watch(ids, draw) { const ro = new ResizeObserver(() => draw()); ids.forEach(i => $(i) && ro.observe($(i))); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); return ro; }
+
+const PL = {
+  c: { num: [0.2], den: [55.6, 1], w: [1e-4, 1], w0: 0.018, A: 100, uin: "N", uout: "km/h", yin: "ΔF(t) (N)", yout: "Δv(t) (km/h)", gu: "(km/h)/N", name: "coche", law: "<i>G</i>(<i>s</i>) = 0,2/(55,6 <i>s</i> + 1) (km/h)/N<small>Primer orden: paso bajo con frecuencia de corte 1/τ = 0,018 rad/s.</small>" },
+  t: { num: [200], den: [1, 4, 100], w: [0.3, 100], w0: 10, A: 1, uin: "kN", uout: "cm", yin: "ΔF(t) (kN)", yout: "Δx(t) (cm)", gu: "cm/kN", name: "tren", law: "<i>G</i>(<i>s</i>) = 2·100/(<i>s</i>² + 4 <i>s</i> + 100) cm/kN<small>Segundo orden con δ = 0,2: resonancia cerca de ω<sub>n</sub> = 10 rad/s.</small>" } };
+const st = { p: "c", w: 0.018, A: 100, tr: false, noise: false, hide: false, meas: { c: [], t: [] } };
+let S, R;
+const setW = () => { S = slider(0, PL[st.p].w, true); };
+let seed = 7; const rnd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; }; const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { st.p = b.dataset.p; setW(); st.w = PL[st.p].w0; st.A = PL[st.p].A; update(); });
+$("sw").oninput = e => { st.w = nice(S.from(+e.target.value)); update(); };
+$("nw").onchange = e => { const v = parse(e.target.value); if (v > 0) st.w = v; update(); };
+$("nA").onchange = e => { const v = parse(e.target.value); if (v > 0) st.A = v; update(); };
+$("ctr").onchange = e => { st.tr = e.target.checked; update(); };
+$("cno").onchange = e => { st.noise = e.target.checked; update(); };
+$("chide").onchange = e => { st.hide = e.target.checked; draw(); };
+$("bm").onclick = () => { st.meas[st.p].push(measure(st.w)); show(); draw(); };
+$("bcl").onclick = () => { st.meas[st.p] = []; show(); draw(); };
+$("bsw").onclick = () => { const [a, b] = PL[st.p].w; for (let i = 0; i < 12; i++) st.meas[st.p].push(measure(Math.pow(10, Math.log10(a) + (Math.log10(b) - Math.log10(a)) * (i + 0.5) / 12))); show(); draw(); };
+
+function sim(w, tr) {
+  const P = PL[st.p], A = st.A, per = 2 * Math.PI / w, [re, im] = freq(P.num, P.den, w), g = Math.hypot(re, im), ph = Math.atan2(im, re);
+  const tau = st.p === "c" ? 55.6 : 0.5, T = tr ? Math.max(6 * per, 5 * tau) : 4 * per;
+  const amp = A * g, sig = st.noise ? 0.06 * amp + 0.01 * A * Math.hypot(...freq(P.num, P.den, P.w[0])) : 0;
+  let t, y;
+  if (tr) { const r = lsim(P.num, P.den, tt => A * Math.sin(w * tt), T, Math.min(per / 200, tau / 20), 1600); t = r.t; y = r.y; }
+  else { t = []; y = []; for (let i = 0; i <= 1600; i++) { const tt = T * i / 1600; t.push(tt); y.push(amp * Math.sin(w * tt + ph)); } }
+  if (sig) y = y.map(v => v + sig * gauss());
+  return { t, y, u: t.map(tt => A * Math.sin(w * tt)), T, per, g, ph, amp };
+}
+function fit(t, y, w, t0) {
+  let a = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], b = [0, 0, 0];
+  t.forEach((tt, i) => { if (tt < t0) return; const f = [Math.sin(w * tt), Math.cos(w * tt), 1]; for (let r = 0; r < 3; r++) { b[r] += f[r] * y[i]; for (let c = 0; c < 3; c++) a[r][c] += f[r] * f[c]; } });
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const k = a[j][i] / a[i][i]; for (let c = 0; c < 3; c++) a[j][c] -= k * a[i][c]; b[j] -= k * b[i]; }
+  const x = [0, 0, 0]; for (let i = 2; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < 3; c++) s -= a[i][c] * x[c]; x[i] = s / a[i][i]; }
+  return { amp: Math.hypot(x[0], x[1]), ph: Math.atan2(x[1], x[0]) };
+}
+function measure(w) {
+  const r = sim(w, st.tr), f = fit(r.t, r.y, w, r.T - 2 * r.per);
+  let ph = f.ph * 180 / Math.PI; const th = bode(PL[st.p].num, PL[st.p].den, [w])[0].ph; while (ph - th > 180) ph -= 360; while (ph - th < -180) ph += 360;
+  return { w, db: 20 * Math.log10(f.amp / st.A), ph };
+}
+function update() {
+  ["c", "t"].forEach(p => $("p" + p).setAttribute("aria-pressed", st.p === p));
+  $("sw").value = S.to(st.w); $("nw").value = fmtG(st.w); $("nA").value = fmtG(st.A); $("uA").textContent = PL[st.p].uin; $("law").innerHTML = PL[st.p].law;
+  $("ctr").checked = st.tr; $("cno").checked = st.noise; $("chide").checked = st.hide;
+  R = sim(st.w, st.tr); show(); draw();
+}
+function show() {
+  const P = PL[st.p], phd = bode(P.num, P.den, [st.w])[0].ph, dt = -phd / 180 * Math.PI / st.w;
+  metricsHTML($("met"), [["Periodo", fmtG(R.per) + " s"], ["|G(jω)|", fmtG(R.g) + " " + P.gu, "", fmt(20 * Math.log10(R.g), 1) + " dB"], ["Desfase φ", fmt(phd, 1) + "°"], ["Retraso Δt = −φ/ω", fmtG(dt) + " s"], ["Amplitud de salida", fmtG(R.amp) + " " + P.uout], ["Medidas", String(st.meas[st.p].length)]]);
+}
+function draw() {
+  if (!R) return;
+  const P = PL[st.p], G = css("--gr"), O = css("--oc"), A = css("--az"), Rf = css("--ref");
+  const T = R.T, t0 = st.tr ? 0 : 0;
+  plotXY("fu", { x: [t0, T], y: [-st.A * 1.25, st.A * 1.25], xlab: "t (s)", ylab: P.yin, series: [{ x: R.t, y: R.u, col: O }], hlines: [{ y: st.A, col: Rf, dash: [2, 4] }, { y: -st.A, col: Rf, dash: [2, 4] }] });
+  const ym = Math.max(R.amp * 1.25, ...R.y.map(Math.abs)) * 1.05;
+  const k = Math.floor((st.tr ? 0.62 * T : 0.45 * T) * st.w / (2 * Math.PI)), tin = (Math.PI / 2 + 2 * Math.PI * k) / st.w, ph = bode(P.num, P.den, [st.w])[0].ph * Math.PI / 180, tout = tin - ph / st.w;
+  plotXY("fy", { x: [t0, T], y: [-ym, ym], xlab: "t (s)", ylab: P.yout, series: [{ x: R.t, y: R.y, col: G }],
+    hlines: [{ y: R.amp, col: Rf, dash: [2, 4], label: "amplitud " + fmtG(R.amp) + " " + P.uout, left: true }, { y: -R.amp, col: Rf, dash: [2, 4] }],
+    vlines: tout <= T ? [{ x: tin, col: O, label: "pico de la entrada" }, { x: tout, col: G, label: "pico de la salida", dy: 18 }] : [] });
+  $("cu").textContent = "Entrada: seno de amplitud " + fmtG(st.A) + " " + P.uin + " y periodo " + fmtG(R.per) + " s";
+  $("cy").textContent = "Salida" + (st.tr ? " desde el reposo (transitorio + régimen permanente)" : " en régimen permanente") + (st.noise ? ", con ruido de medida" : "") + ": Δt entre picos = −φ/ω";
+  const ws = logspace(Math.log10(P.w[0]) - 0.3, Math.log10(P.w[1]) + 0.3, 400), B = bode(P.num, P.den, ws), cur = bode(P.num, P.den, [st.w])[0], ms = st.meas[st.p];
+  const dbs = B.map(b => b.db).concat(ms.map(m => m.db)), dlo = Math.floor(Math.min(...dbs) / 10) * 10 - 5, dhi = Math.ceil(Math.max(...dbs) / 10) * 10 + 5;
+  const th = st.hide ? [] : [{ x: ws, y: B.map(b => b.db), col: G }];
+  plotXY("fm", { x: [ws[0], ws[ws.length - 1]], xlog: true, y: [dlo, dhi], xlab: "ω (rad/s)", ylab: "|G| (dB)", series: th, vlines: [{ x: st.w, col: O }],
+    points: ms.map(m => ({ x: m.w, y: m.db, col: A, r: 5, hollow: true })).concat(st.hide ? [] : [{ x: st.w, y: cur.db, col: G, r: 6 }]) });
+  const phs = B.map(b => b.ph).concat(ms.map(m => m.ph));
+  const plo = Math.floor(Math.min(...phs) / 45) * 45, pst = plo < -135 ? 45 : 15, pt = []; for (let v = plo; v <= 0; v += pst) pt.push(v);
+  plotXY("fp", { x: [ws[0], ws[ws.length - 1]], xlog: true, y: [plo - 8, 8], yticks: pt, xlab: "ω (rad/s)", ylab: "φ (°)", series: st.hide ? [] : [{ x: ws, y: B.map(b => b.ph), col: G }], vlines: [{ x: st.w, col: O }],
+    points: ms.map(m => ({ x: m.w, y: m.ph, col: A, r: 5, hollow: true })).concat(st.hide ? [] : [{ x: st.w, y: cur.ph, col: G, r: 6 }]) });
+}
+setW(); watch(["fu", "fy", "fm", "fp"], draw); update();
+}
+</script>
+</body>
+</html>
