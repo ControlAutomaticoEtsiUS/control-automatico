@@ -309,7 +309,7 @@ function draw() {
   const P = PL[st.p], G = css("--gr"), O = css("--oc"), A = css("--az"), Rf = css("--ref");
   const T = R.T, t0 = st.tr ? 0 : 0;
   plotXY("fu", { x: [t0, T], y: [-st.A * 1.25, st.A * 1.25], xlab: "t (s)", ylab: P.yin, series: [{ x: R.t, y: R.u, col: O }], hlines: [{ y: st.A, col: Rf, dash: [2, 4] }, { y: -st.A, col: Rf, dash: [2, 4] }] });
-  const ym = Math.max(R.amp * 1.25, ...R.y.map(Math.abs)) * 1.05;
+  const gmax = Math.max(...bode(P.num, P.den, logspace(Math.log10(P.w[0]), Math.log10(P.w[1]), 300)).map(b => b.mag)), ym = st.A * gmax * 1.15; // escala fija para ver cómo cambia la amplitud
   const k = Math.floor((st.tr ? 0.62 * T : 0.45 * T) * st.w / (2 * Math.PI)), tin = (Math.PI / 2 + 2 * Math.PI * k) / st.w, ph = bode(P.num, P.den, [st.w])[0].ph * Math.PI / 180, tout = tin - ph / st.w;
   plotXY("fy", { x: [t0, T], y: [-ym, ym], xlab: "t (s)", ylab: P.yout, series: [{ x: R.t, y: R.y, col: G }],
     hlines: [{ y: R.amp, col: Rf, dash: [2, 4], label: "amplitud " + fmtG(R.amp) + " " + P.uout, left: true }, { y: -R.amp, col: Rf, dash: [2, 4] }],

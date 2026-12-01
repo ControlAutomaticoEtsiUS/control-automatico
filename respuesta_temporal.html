@@ -70,6 +70,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .verdict.good{color:var(--ok)}.verdict.warn{color:var(--bad)}
 .hint{display:block;font-size:13px;color:var(--mut)}
 
+.row1{display:grid;grid-template-columns:330px minmax(0,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:1100px){.row1{grid-template-columns:minmax(0,1fr)}}
+.scene{position:relative;height:340px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.scene svg text{font-family:Lato,sans-serif}
+.play{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.play button{font:700 15px Lato,sans-serif;min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid var(--gr);background:var(--gr);color:var(--bg);cursor:pointer}
+.play button.sec{background:transparent;color:var(--gr)}
+.tnow{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap;font-size:14px}
 </style>
 </head>
 <body>
@@ -126,8 +135,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <section aria-label="Respuesta">
 <div class="verdict hid" id="verd"></div>
 <div class="met" id="met"></div>
+<div class="row1">
+<div><div class="scene"><svg id="sv" viewBox="0 0 320 340" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Animación del sistema"></svg></div>
+<div class="play"><button id="bPlay" aria-label="Pausa">❚❚</button><button id="bRe" class="sec">Repetir</button><span class="tnow" id="tnow"></span></div><p class="cap" id="c0"></p></div>
+<div><div class="fig t" id="f1"><canvas></canvas></div><p class="cap" id="c1"></p></div>
+</div>
 <div class="figs">
-<div class="wide"><div class="fig t" id="f1"><canvas></canvas></div><p class="cap" id="c1"></p></div>
 <div><div class="fig s" id="f2"><canvas></canvas></div><p class="cap" id="c2"></p></div>
 <div><div class="fig s" id="f3"><canvas></canvas></div><p class="cap" id="c3"></p></div>
 </div>
@@ -246,6 +259,7 @@ function plotXY(id, o) {
   (o.vlines || []).forEach(l => { c.strokeStyle = l.col; c.lineWidth = l.w || 1.4; c.setLineDash(l.dash || [4, 4]); c.beginPath(); c.moveTo(X(l.x), Tp); c.lineTo(X(l.x), Tp + h); c.stroke(); c.setLineDash([]); if (l.label) { c.fillStyle = l.col; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(l.label, X(l.x) + 4, l.bottom ? Tp + h - 18 : Tp + (l.dy || 2)); } });
   (o.series || []).forEach(s => { if (!s.x.length) return; c.strokeStyle = s.col; c.lineWidth = s.w || 2.4; c.setLineDash(s.dash || []); c.globalAlpha = s.a || 1; c.lineJoin = "round"; c.beginPath(); let first = true; s.x.forEach((xv, i) => { const yv = s.y[i]; if (!isFinite(yv) || (o.xlog && xv <= 0)) { first = true; return; } if (first) { c.moveTo(X(xv), Y(yv)); first = false; } else c.lineTo(X(xv), Y(yv)); }); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; });
   (o.points || []).forEach(p => { c.fillStyle = p.col; c.strokeStyle = p.col; c.beginPath(); c.arc(X(p.x), Y(p.y), p.r || 5, 0, 7); p.hollow ? (c.lineWidth = 2, c.stroke()) : c.fill(); if (p.label) { c.textAlign = p.align || "left"; c.textBaseline = "bottom"; c.fillText(p.label, X(p.x) + (p.align === "right" ? -8 : 8), Y(p.y) - 4); } });
+  if (o.cursor) { const cx = X(o.cursor.x); c.strokeStyle = o.cursor.col || css("--gr"); c.globalAlpha = 0.55; c.lineWidth = 1.5; c.setLineDash([]); c.beginPath(); c.moveTo(cx, Tp); c.lineTo(cx, Tp + h); c.stroke(); c.globalAlpha = 1; (o.cursor.pts || []).forEach(q => { c.fillStyle = q.col; c.beginPath(); c.arc(cx, Y(q.y), 5, 0, 7); c.fill(); }); }
   c.restore();
   if (o.legend) { c.textAlign = "left"; c.textBaseline = "middle"; let yy = o.legendBottom ? Tp + h - 12 - 18 * (o.legend.length - 1) : Tp + 12; const lw = Math.max(...o.legend.map(l => c.measureText(l.label).width)) + 40; const xx = o.legendLeft ? L + 10 : L + w - lw; c.fillStyle = css("--bg"); c.globalAlpha = 0.85; c.fillRect(xx - 6, yy - 10, lw + 6, 18 * o.legend.length + 2); c.globalAlpha = 1; o.legend.forEach(l => { c.strokeStyle = l.col; c.lineWidth = 2.6; c.setLineDash(l.dash || []); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 24, yy); c.stroke(); c.setLineDash([]); c.fillStyle = ink; c.fillText(l.label, xx + 30, yy); yy += 18; }); }
   if (o.note) { c.fillStyle = o.noteCol || mut; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(o.note, L + 8, Tp + 4); }
@@ -283,6 +297,28 @@ function slider(k, rng, log) { // mapea 0..1000 a rango (log o lineal)
            from: s => log ? rng[0] * Math.pow(rng[1] / rng[0], s / 1000) : rng[0] + (rng[1] - rng[0]) * s / 1000 };
 }
 function watch(ids, draw) { const ro = new ResizeObserver(() => draw()); ids.forEach(i => $(i) && ro.observe($(i))); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); return ro; }
+function interp(ts, ys, t) { if (!ts.length) return NaN; if (t <= ts[0]) return ys[0]; if (t >= ts[ts.length - 1]) return ys[ys.length - 1]; let a = 0, b = ts.length - 1; while (b - a > 1) { const m = (a + b) >> 1; ts[m] <= t ? a = m : b = m; } const f = (t - ts[a]) / (ts[b] - ts[a] || 1); return ys[a] + f * (ys[b] - ys[a]); }
+function cumInt(ts, ys, k) { const out = [0]; for (let i = 1; i < ts.length; i++) out.push(out[i - 1] + 0.5 * (ys[i] + ys[i - 1]) * k * (ts[i] - ts[i - 1])); return out; }
+function tempCol(T, lo = 18, hi = 45) { const f = Math.max(0, Math.min(1, (T - lo) / (hi - lo))), a = [70, 150, 220], b = [220, 70, 50]; return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(",")})`; }
+/* ---- escenas SVG compartidas ---- */
+function sceneCircuit(svg, cars, vmax, F, Flab) {
+  // cars: [{s: metros recorridos, v: km/h, col, lane}] · circuito de 1 km visto desde arriba
+  const cx = 160, cy = 140, rx = 125, ry = 92, LAP = 1000;
+  const pt = (u, d) => { const a = 2 * Math.PI * u - Math.PI / 2; return [cx + (rx + d) * Math.cos(a), cy + (ry + d) * Math.sin(a), Math.atan2((ry + d) * Math.cos(a), -(rx + d) * Math.sin(a)) * 180 / Math.PI]; };
+  let h = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--ref)" stroke-width="34" opacity=".35"/>
+  <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--bg)" stroke-width="1.5" stroke-dasharray="8 8"/>
+  <rect x="${cx - 2}" y="${cy - ry - 17}" width="4" height="34" fill="var(--ink)"/><text x="${cx + 8}" y="${cy - ry + 30}" font-size="11" fill="var(--mut)">salida · 1 vuelta = 1 km</text>`;
+  cars.forEach(cr => { const [x, y, ang] = pt((cr.s / LAP) % 1, cr.lane || 0); h += `<g transform="translate(${x},${y}) rotate(${ang})"><rect x="-13" y="-7" width="26" height="14" rx="4" fill="${cr.col}"/><rect x="3" y="-5" width="6" height="10" rx="1.5" fill="#fff" opacity=".7"/></g>`; });
+  // velocímetro
+  const gx = 160, gy = 325, gr = 62, ang = v => Math.PI + Math.PI * Math.max(0, Math.min(1, v / vmax));
+  h += `<path d="M${gx - gr} ${gy} A${gr} ${gr} 0 0 1 ${gx + gr} ${gy}" fill="none" stroke="var(--line)" stroke-width="10"/>`;
+  for (let k = 0; k <= vmax; k += 50) { const a = ang(k); h += `<line x1="${gx + (gr - 12) * Math.cos(a)}" y1="${gy + (gr - 12) * Math.sin(a)}" x2="${gx + (gr + 4) * Math.cos(a)}" y2="${gy + (gr + 4) * Math.sin(a)}" stroke="var(--mut)" stroke-width="1.5"/><text x="${gx + (gr + 16) * Math.cos(a)}" y="${gy + (gr + 16) * Math.sin(a) + 4}" font-size="10" text-anchor="middle" fill="var(--mut)">${k}</text>`; }
+  cars.forEach(cr => { const a = ang(cr.v); h += `<line x1="${gx}" y1="${gy}" x2="${gx + (gr - 6) * Math.cos(a)}" y2="${gy + (gr - 6) * Math.sin(a)}" stroke="${cr.col}" stroke-width="3.5" stroke-linecap="round"/>`; });
+  h += `<circle cx="${gx}" cy="${gy}" r="5" fill="var(--ink)"/>`;
+  h += cars.map((cr, i) => `<text x="${i ? 312 : 8}" y="${gy - 8}" font-size="15" font-weight="700" text-anchor="${i ? "end" : "start"}" fill="${cr.col}">${fmt(cr.v, 1)}</text><text x="${i ? 312 : 8}" y="${gy + 8}" font-size="11" text-anchor="${i ? "end" : "start"}" fill="var(--mut)">km/h${cr.lab ? " · " + cr.lab : ""}</text>`).join("");
+  if (F != null) h += `<text x="8" y="22" font-size="13" font-weight="700" fill="var(--oc)">${Flab || "F"} = ${fmt(F, 0)} N</text>`;
+  svg.innerHTML = h;
+}
 
 const DEF = { c: { K: 0.2, tau: 55.6, dF: 100, F0: 500, v0: 100 }, t: { K: 2, d: 0.2, wn: 10, dF: 5, F0: 0, zero: false, z: 5 }, j: { tg: 10, tb: 2, K: 1.1, dT: 20 } };
 const st = { tab: "c", c: { ...DEF.c }, t: { ...DEF.t }, j: { ...DEF.j } };
@@ -349,29 +385,29 @@ function draw() {
   const G = css("--gr"), O = css("--oc"), Rf = css("--ref"), A = css("--az"), mut = css("--mut");
   const gh = ghost && ghost.tab === st.tab ? [{ x: ghost.t, y: ghost.y, col: Rf, w: 2, dash: [6, 4] }] : [];
   if (st.tab === "c") {
-    const { K, tau, dF, v0, F0 } = st.c, lo = Math.min(v0, R.vf), hi = Math.max(v0, R.vf), pad = Math.max(1, (hi - lo) * 0.15);
-    plotXY("f1", { x: [R.t0, R.T], y: [lo - pad, hi + pad * 1.4], xlab: "t (s)", ylab: "v(t) (km/h)", series: [...gh, { x: R.t, y: R.y, col: G }],
+    const { K, tau, dF, v0, F0 } = st.c, gy = gh.length ? ghost.y : [], lo = Math.min(v0, R.vf, ...gy), hi = Math.max(v0, R.vf, ...gy), pad = Math.max(1, (hi - lo) * 0.15);
+    plotXY("f1", { cursor: { x: tc, pts: [{ y: interp(R.t, R.y, tc), col: G }] }, x: [R.t0, R.T], y: [lo - pad, hi + pad * 1.4], xlab: "t (s)", ylab: "v(t) (km/h)", series: [...gh, { x: R.t, y: R.y, col: G }],
       hlines: [{ y: R.vf, col: Rf, label: "valor final " + fmt(R.vf, 1) + " km/h" }, { y: v0, col: Rf, dash: [2, 4], label: "v₀ = " + fmtG(v0) + " km/h", left: true }],
       vlines: [{ x: tau, col: A, label: "τ" }, { x: 3 * tau, col: A, label: "3τ" }],
       points: dF ? [{ x: tau, y: v0 + 0.632 * K * dF, col: A, label: "63 %" }, { x: 3 * tau, y: v0 + 0.95 * K * dF, col: A, label: "95 %" }] : [] });
-    plotXY("f2", { x: [R.t0, R.T], y: [Math.min(F0, F0 + dF) - 50, Math.max(F0, F0 + dF) + 50], xlab: "t (s)", ylab: "F(t) (N)", series: [{ x: [R.t0, 0, 0, R.T], y: [F0, F0, F0 + dF, F0 + dF], col: O }] });
+    plotXY("f2", { cursor: { x: tc }, x: [R.t0, R.T], y: [Math.min(F0, F0 + dF) - 50, Math.max(F0, F0 + dF) + 50], xlab: "t (s)", ylab: "F(t) (N)", series: [{ x: [R.t0, 0, 0, R.T], y: [F0, F0, F0 + dF, F0 + dF], col: O }] });
     polePlot("f3", R.P, [], [], { R: 1.6 / tau });
     $("c1").textContent = "Velocidad del coche (variables absolutas): v(t) = v₀ + K·ΔF·(1 − e^(−t/τ))"; $("c2").textContent = "Fuerza del motor F(t) = F₀ + ΔF"; $("c3").textContent = "Polo en s = −1/τ";
   } else if (st.tab === "t") {
-    const { x0, yf } = R, ys = R.y.filter(isFinite), lo = Math.min(...ys, x0, yf), hi = Math.max(...ys, x0, yf), pad = Math.max(0.05, (hi - lo) * 0.1), d = yf - x0;
-    plotXY("f1", { x: [R.t0, R.T], y: [lo - pad, hi + pad * 1.6], xlab: "t (s)", ylab: "x(t) (cm)", series: [...gh, { x: R.t, y: R.y, col: G }],
+    const { x0, yf } = R, ys = R.y.concat(gh.length ? ghost.y : []).filter(isFinite), lo = Math.min(...ys, x0, yf), hi = Math.max(...ys, x0, yf), pad = Math.max(0.05, (hi - lo) * 0.1), d = yf - x0;
+    plotXY("f1", { cursor: { x: tc, pts: [{ y: interp(R.t, R.y, tc), col: G }] }, x: [R.t0, R.T], y: [lo - pad, hi + pad * 1.6], xlab: "t (s)", ylab: "x(t) (cm)", series: [...gh, { x: R.t, y: R.y, col: G }],
       bands: d ? [{ y0: yf - 0.05 * Math.abs(d), y1: yf + 0.05 * Math.abs(d), col: A, a: 0.1 }] : [],
       hlines: [{ y: yf, col: Rf, label: "valor final " + fmt(yf, 2) + " cm" }],
       vlines: isFinite(R.m.tp) ? [{ x: R.m.tp, col: A, label: "tₚ" }] : [],
       points: isFinite(R.m.tp) ? [{ x: R.m.tp, y: x0 + Math.sign(d) * (1 + R.m.SO / 100) * Math.abs(d), col: A, label: "SO = " + fmt(R.m.SO, 0) + " %" }] : [] });
     const { F0, dF } = st.t;
-    plotXY("f2", { x: [R.t0, R.T], y: [Math.min(F0, F0 + dF) - 1, Math.max(F0, F0 + dF) + 1], xlab: "t (s)", ylab: "F(t) (kN)", series: [{ x: [R.t0, 0, 0, R.T], y: [F0, F0, F0 + dF, F0 + dF], col: O }] });
+    plotXY("f2", { cursor: { x: tc }, x: [R.t0, R.T], y: [Math.min(F0, F0 + dF) - 1, Math.max(F0, F0 + dF) + 1], xlab: "t (s)", ylab: "F(t) (kN)", series: [{ x: [R.t0, 0, 0, R.T], y: [F0, F0, F0 + dF, F0 + dF], col: O }] });
     polePlot("f3", R.P, R.Z, [], { wn: st.t.wn, delta: st.t.d, R: Math.max(1.3 * st.t.wn, st.t.zero ? 1.3 * Math.abs(st.t.z) : 0) });
     $("c1").textContent = "Compresión del tren x(t); banda del ±5 % del valor final"; $("c2").textContent = "Carga F(t) = F₀ + ΔF"; $("c3").textContent = "Polos (×), cero (○), círculo de radio ωₙ y rectas de amortiguamiento δ";
   } else {
     const [u, un] = unit(R.T), [u2, un2] = unit(R.T2), K = st.j.K, dT = st.j.dT;
     const lo = Math.min(R.T0, R.T0 + K * dT), hi = Math.max(R.T0, R.T0 + K * dT), pad = (hi - lo) * 0.12 || 1;
-    plotXY("f1", { x: [R.t0 / u, R.T / u], y: [lo - pad, hi + pad], xlab: "t (" + un + ")", ylab: "Tb (ºC)", series: [...gh.map(s => ({ ...s, x: s.x.map(v => v / u) })), { x: R.t.map(v => v / u), y: R.ya, col: A, w: 2.2, dash: [7, 5] }, { x: R.t.map(v => v / u), y: R.y, col: G }],
+    plotXY("f1", { cursor: { x: tc / u, pts: [{ y: interp(R.t, R.y, tc), col: G }] }, x: [R.t0 / u, R.T / u], y: [lo - pad, hi + pad], xlab: "t (" + un + ")", ylab: "Tb (ºC)", series: [...gh.map(s => ({ ...s, x: s.x.map(v => v / u) })), { x: R.t.map(v => v / u), y: R.ya, col: A, w: 2.2, dash: [7, 5] }, { x: R.t.map(v => v / u), y: R.y, col: G }],
       legend: [{ label: "modelo completo", col: G }, { label: "aproximación por el polo dominante", col: A, dash: [7, 5] }], legendBottom: true });
     plotXY("f2", { x: [-R.T2 * 0.1 / u2, R.T2 / u2], y: [lo - pad, hi + pad], xlab: "t (" + un2 + ")", ylab: "Tg (ºC)", series: [{ x: [-R.T2 * 0.1 / u2, 0, 0, R.T2 / u2], y: [R.T0, R.T0, R.T0 + K * dT, R.T0 + K * dT], col: A, w: 2, dash: [7, 5] }, { x: R.tg_t.map(v => v / u2), y: R.tg_y, col: O }] });
     logPoles(); $("c1").textContent = "Temperatura del jacuzzi: modelo completo y aproximado"; $("c2").textContent = "Temperatura del grifo Tg en sus primeros instantes: real y supuesta instantánea"; $("c3").textContent = "Polos en escala logarítmica (−Re s): cuanto más separados, mejor la aproximación";
@@ -393,7 +429,7 @@ function showMet() {
   if (st.tab === "c") {
     const { K, tau, dF } = st.c;
     metricsHTML($("met"), [["Valor final", fmt(R.vf, 1) + " km/h"], ["Δv = K·ΔF", fmt(K * dF, 1) + " km/h"], ["τ (63 %)", fmtG(tau) + " s"], ["t<sub>e</sub> (95 %) = 3τ", fmtG(3 * tau) + " s"], ["Polo", "s = " + fmtG(-1 / tau)]]);
-    $("lawc").innerHTML = `<i>G</i>(<i>s</i>) = Δ<i>V</i>(<i>s</i>)/Δ<i>F</i>(<i>s</i>) = ${fmtG(K)}/(${fmtG(tau)} <i>s</i> + 1)<small>Equivale a una masa de ${fmtG(tau / (K / 3.6))} kg con un rozamiento lineal de ${fmtG(1 / (K / 3.6))} N·s/m.</small>`;
+    $("lawc").innerHTML = `<i>G</i>(<i>s</i>) = Δ<i>V</i>(<i>s</i>)/Δ<i>F</i>(<i>s</i>) = ${fmtG(K)}/(${fmtG(tau)} <i>s</i> + 1)<small>Equivale a una masa de unos ${fmt(nice(tau / (K / 3.6)), 0)} kg con un rozamiento lineal de ${fmtG(1 / (K / 3.6))} N·s/m.</small>`;
   } else if (st.tab === "t") {
     const { K, d, wn, zero } = st.t, m = R.m, under = d > 0 && d < 1, wd = wn * Math.sqrt(Math.max(0, 1 - d * d)), formula = under && !zero;
     const fSO = formula ? 100 * Math.exp(-Math.PI * d / Math.sqrt(1 - d * d)) : NaN, ftp = formula ? Math.PI / wd : NaN, fts = formula ? (Math.PI - Math.acos(d)) / wd : NaN, fte = d > 0 && !zero ? 3 / (d * wn) : NaN;
@@ -414,11 +450,65 @@ function showMet() {
     $("lawj").innerHTML = `<i>G</i>(<i>s</i>) = ${fmtG(K)}/((${fmtG(tg)} <i>s</i> + 1)(${fmt(tb * 3600, 0)} <i>s</i> + 1)) ≈ ${fmtG(K)}/(${slowTxt} <i>s</i> + 1)<small>Se quita el polo rápido conservando la ganancia estática.</small>`;
   }
 }
+
+/* ---------- animación ---------- */
+let tc = 0, playing = true, last = null;
+const rate = () => (R.T - R.t0) / 10;
+function speedTxt() { const r = rate(); return r < 1 ? "cámara lenta ×" + fmt(r, 2) : "acelerado ×" + fmt(r, r < 10 ? 1 : 0); }
+function tunit(t) { const T = R.T; return T > 3 * 3600 ? fmt(t / 3600, 2) + " h" : T > 1800 ? fmt(t / 60, 1) + " min" : fmt(t, T < 5 ? 2 : 0) + " s"; }
+function drawScene() {
+  const sv = $("sv"), G = css("--gr");
+  if (st.tab === "c") {
+    const v = interp(R.t, R.y, tc), s = interp(R.t, R.pos, tc), vm = Math.max(200, Math.ceil(Math.max(...R.y) / 50) * 50);
+    sceneCircuit(sv, [{ s, v, col: "var(--gr)" }], vm, st.c.F0 + (tc >= 0 ? st.c.dF : 0), "F");
+    $("c0").textContent = "El coche en un circuito de 1 km visto desde arriba y su velocímetro.";
+  } else if (st.tab === "t") rigTren(sv);
+  else jacuzzi(sv);
+  $("tnow").textContent = "t = " + tunit(tc) + " · " + speedTxt();
+}
+function rigTren(sv) {
+  const x = interp(R.t, R.y, tc), F = st.t.F0 + (tc >= 0 ? st.t.dF : 0), ys = R.y.filter(isFinite), xm = Math.max(0.5, ...ys.map(Math.abs));
+  const sc = Math.min(30, 95 / xm), gy = 318, rest = 190, mb = rest + Math.max(-1.2 * xm, Math.min(1.6 * xm, x)) * sc, mt = mb - 56, Fm = Math.max(1, Math.abs(st.t.F0) + Math.abs(st.t.dF));
+  let sp = `M95 ${mb}v6`; const n = 10, hh = (gy - mb - 12) / n; for (let i = 0; i < n; i++) sp += `l${i === 0 ? 12 : i % 2 ? -24 : 24} ${hh}`; sp += "l12 0v6";
+  const L = Math.abs(F) < 1e-9 ? 0 : Math.max(18, 50 * Math.abs(F) / Fm), ax = 160, a0 = mt - 6, dn = F >= 0, dy = Math.min(gy - 36, mb + 44);
+  const arrow = L ? (dn ? `<path d="M${ax} ${a0 - L}V${a0 - 10}" stroke="var(--oc)" stroke-width="6"/><path d="M${ax - 10} ${a0 - 12}L${ax} ${a0}L${ax + 10} ${a0 - 12}Z" fill="var(--oc)"/>` : `<path d="M${ax} ${a0}V${a0 - L + 10}" stroke="var(--oc)" stroke-width="6"/><path d="M${ax - 10} ${a0 - L + 12}L${ax} ${a0 - L}L${ax + 10} ${a0 - L + 12}Z" fill="var(--oc)"/>`) : "";
+  let hatch = ""; for (let i = 0; i < 16; i++) hatch += `<path d="M${16 + i * 19} ${gy + 22}l13 -20" stroke="var(--ref)" stroke-width="1.2"/>`;
+  sv.innerHTML = `<rect x="8" y="${gy}" width="304" height="24" fill="var(--panel)"/>${hatch}<path d="M8 ${gy}H312" stroke="var(--ink)" stroke-width="2.5"/>
+  <path d="M30 ${rest}H300" stroke="var(--ref)" stroke-width="1.2" stroke-dasharray="2 4"/><text x="300" y="${rest - 4}" font-size="11" text-anchor="end" fill="var(--mut)">x = 0</text>
+  <path d="${sp}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><text x="60" y="${(mb + gy) / 2 + 5}" font-size="15" font-style="italic" fill="var(--ink)">K<tspan font-size="10" dy="4">e</tspan></text>
+  <path d="M215 ${gy}V${gy - 26}M201 ${gy - 26}H229V${gy - 80}M201 ${gy - 26}V${gy - 80}" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="M215 ${mb}V${dy}M204 ${dy}H226" stroke="var(--ink)" stroke-width="3" fill="none"/><text x="236" y="${gy - 44}" font-size="15" font-style="italic" fill="var(--ink)">B</text>
+  <rect x="70" y="${mt}" width="180" height="56" rx="4" fill="var(--gr)"/><text x="160" y="${mt + 36}" font-size="22" font-weight="700" text-anchor="middle" fill="#fff">M</text>
+  ${arrow}<text x="${ax - 14}" y="${Math.max(16, a0 - Math.max(L, 6) - 4)}" font-size="13" font-weight="700" text-anchor="end" fill="var(--oc)">F = ${fmt(F, 1)} kN</text>
+  <text x="312" y="22" font-size="16" font-weight="700" text-anchor="end" fill="var(--gr)">x = ${fmt(x, 2)} cm</text>`;
+  $("c0").textContent = "Banco de ensayo del tren: la carga F comprime el muelle y el amortiguador. Desplazamientos a escala.";
+}
+function jacuzzi(sv) {
+  const { tg, K, dT } = st.j, Tg = R.T0 + (tc >= 0 ? K * dT * (1 - Math.exp(-tc / tg)) : 0), Tb = interp(R.t, R.y, tc), cg = tempCol(Tg), cb = tempCol(Tb);
+  const steam = Math.max(0, Math.min(1, (Tb - 30) / 12));
+  let st_ = ""; for (let i = 0; i < 4; i++) { const x = 90 + i * 45; st_ += `<path d="M${x} 168c-10 -14 10 -22 0 -36c-8 -12 8 -20 0 -32" fill="none" stroke="var(--ref)" stroke-width="3" stroke-linecap="round" opacity="${0.6 * steam}"/>`; }
+  sv.innerHTML = `
+  <rect x="14" y="40" width="150" height="20" rx="4" fill="var(--ref)"/><rect x="136" y="40" width="24" height="52" rx="4" fill="var(--ref)"/><rect x="40" y="26" width="30" height="14" rx="3" fill="var(--ink)" opacity=".6"/>
+  <rect x="142" y="92" width="12" height="${tc >= 0 ? 110 : 0}" fill="${cg}" opacity=".9"/>
+  ${st_}
+  <path d="M26 168H294V300Q294 322 272 322H48Q26 322 26 300Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/>
+  <path d="M34 186H286V298Q286 314 270 314H50Q34 314 34 298Z" fill="${cb}" opacity=".9"/>
+  <text x="172" y="78" font-size="14" font-weight="700" fill="${cg}">grifo ${fmt(Tg, 1)} ºC</text>
+  <text x="160" y="262" font-size="22" font-weight="700" text-anchor="middle" fill="#fff">${fmt(Tb, 1)} ºC</text>
+  <text x="160" y="284" font-size="12" text-anchor="middle" fill="#fff">agua del jacuzzi</text>`;
+  $("c0").textContent = "El color del agua indica su temperatura: el grifo cambia en segundos; el jacuzzi tarda horas.";
+}
+function frame(ts) {
+  if (playing && R) { if (last !== null) { tc += (ts - last) / 1000 * rate(); if (tc >= R.T) { tc = R.T; playing = false; $("bPlay").textContent = "▶"; } } last = ts; draw(); drawScene(); } else last = null;
+  requestAnimationFrame(frame);
+}
+$("bPlay").onclick = () => { if (!playing && tc >= R.T) tc = R.t0; playing = !playing; $("bPlay").textContent = playing ? "❚❚" : "▶"; };
+$("bRe").onclick = () => { tc = R.t0; playing = true; $("bPlay").textContent = "❚❚"; };
+$("f1").addEventListener("pointerdown", e => { const b = $("f1"), r = b.getBoundingClientRect(), T = b._t; if (!T) return; const u = st.tab === "j" ? unit(R.T)[0] : 1; tc = Math.max(R.t0, Math.min(R.T, (T.x0 + (e.clientX - r.left - T.L) / T.w * (T.x1 - T.x0)) * u)); playing = false; $("bPlay").textContent = "▶"; draw(); drawScene(); });
 function update() {
-  sync(); R = st.tab === "c" ? calcC() : st.tab === "t" ? calcT() : calcJ(); showMet(); draw();
+  sync(); R = st.tab === "c" ? calcC() : st.tab === "t" ? calcT() : calcJ(); if (st.tab === "c") R.pos = cumInt(R.t, R.y, 1 / 3.6); tc = R.t0; playing = true; last = null; $("bPlay").textContent = "❚❚"; showMet(); draw(); drawScene();
 }
 watch(["f1", "f2", "f3"], draw);
-update();
+update(); requestAnimationFrame(frame);
 }
 </script>
 </body>
