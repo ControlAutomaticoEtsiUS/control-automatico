@@ -72,6 +72,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 .spec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;font-size:15px;margin-bottom:8px}
 .spec .num{width:5.5em}
+.row1{display:grid;grid-template-columns:300px minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.row1.noplane{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.row1.noplane #scb{display:none}
+@media(max-width:1100px){.row1,.row1.noplane{grid-template-columns:minmax(0,1fr)}}
+.scene{position:relative;height:300px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.scene svg text{font-family:Lato,sans-serif}
+.play{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.play button{font:700 15px Lato,sans-serif;min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid var(--gr);background:var(--gr);color:var(--bg);cursor:pointer}
+.play button.sec{background:transparent;color:var(--gr)}
+.tnow{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap;font-size:14px}
 </style>
 </head>
 <body>
@@ -91,7 +102,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div class="par" id="qTd"><div class="top"><label for="sTd"><i>T<sub>d</sub></i></label><span><input class="num" id="nTd"> <span class="u">s</span></span></div><input type="range" id="sTd" min="0" max="1000"></div>
 <div class="law" id="lawC"></div>
 <h2>Especificaciones</h2>
-<div class="spec"><label for="eSO">Sobreoscilación máxima (%)</label><input class="num" id="eSO"><label for="eTs">Tiempo de subida máximo (s)</label><input class="num" id="eTs"><label for="eEp">Error de posición máximo (%)</label><input class="num" id="eEp"></div>
+<div class="spec"><label for="eSO">Sobreoscilación máxima (%)</label><input class="num" id="eSO"><label for="eTs">Tiempo de subida máximo (s)</label><input class="num" id="eTs"><label for="eEp" id="lEp">Error de posición máximo (%)</label><input class="num" id="eEp"></div>
 <p class="cap" id="tr"></p>
 <h2>Diseños de ejemplo</h2>
 <div class="btns" id="pre"></div>
@@ -100,15 +111,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <section aria-label="Resultado">
 <div class="verdict" id="verd"></div>
 <div class="met" id="met"></div>
+<div class="row1" id="row1">
+<div id="scb"><div class="scene"><svg id="sv" viewBox="0 0 320 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Avión alabeando"></svg></div>
+<div class="play"><button id="bPlay" aria-label="Pausa">❚❚</button><button id="bRe" class="sec">Repetir</button><span class="tnow" id="tnow"></span></div></div>
+<div><div class="fig" id="fS"><canvas></canvas></div><p class="cap">Respuesta del lazo cerrado a un escalón en la referencia</p></div>
+<div><div class="fig" id="fN"><canvas></canvas></div><p class="cap">Nyquist de C(jω)G(jω) cerca del punto −1</p></div>
+</div>
 <div class="figs">
 <div><div class="fig" id="fM"><canvas></canvas></div><p class="cap">Módulo: C(jω)G(jω) (granate) y G(jω) (gris)</p></div>
 <div><div class="fig" id="fF"><canvas></canvas></div><p class="cap">Fase: margen de fase en la frecuencia de corte ω<sub>c</sub></p></div>
-<div><div class="fig" id="fN"><canvas></canvas></div><p class="cap">Nyquist de C(jω)G(jω) cerca del punto −1</p></div>
-<div><div class="fig" id="fS"><canvas></canvas></div><p class="cap">Respuesta del lazo cerrado a un escalón unitario en la referencia</p></div>
 </div>
 </section>
 </div>
-<p class="note">Lazo con realimentación unitaria y controlador PID ideal C(s) = K<sub>c</sub>(1 + 1/(T<sub>i</sub>s) + T<sub>d</sub>s). Traducción aproximada de especificaciones (tema 7): M<sub>f</sub> ≈ 70 − SO y ω<sub>c</sub> ≈ π/(2 t<sub>s</sub>); t<sub>s</sub> es el tiempo de subida de 0 a 100 %. Alabeo: el piloto automático del tema 5 (K<sub>cr</sub> = 1,2). Tren y coche: los modelos de los temas 3 y 6. Control Automático, 2.º GIA, Universidad de Sevilla.</p>
+<p class="note">Lazo con realimentación unitaria y controlador PID ideal C(s) = K<sub>c</sub>(1 + 1/(T<sub>i</sub>s) + T<sub>d</sub>s). Traducción aproximada de especificaciones (tema 8): M<sub>f</sub> ≈ 70 − SO y ω<sub>c</sub> ≈ π/(2 t<sub>s</sub>); t<sub>s</sub> es el tiempo de subida de 0 a 100 %. Alabeo: el piloto automático del tema 5 (K<sub>cr</sub> = 1,2). Tren y coche: los modelos de los temas 3 y 6. Control Automático, 2.º GIA, Universidad de Sevilla.</p>
 </main>
 <script>
 {
@@ -221,6 +236,7 @@ function plotXY(id, o) {
   (o.vlines || []).forEach(l => { c.strokeStyle = l.col; c.lineWidth = l.w || 1.4; c.setLineDash(l.dash || [4, 4]); c.beginPath(); c.moveTo(X(l.x), Tp); c.lineTo(X(l.x), Tp + h); c.stroke(); c.setLineDash([]); if (l.label) { c.fillStyle = l.col; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(l.label, X(l.x) + 4, l.bottom ? Tp + h - 18 : Tp + (l.dy || 2)); } });
   (o.series || []).forEach(s => { if (!s.x.length) return; c.strokeStyle = s.col; c.lineWidth = s.w || 2.4; c.setLineDash(s.dash || []); c.globalAlpha = s.a || 1; c.lineJoin = "round"; c.beginPath(); let first = true; s.x.forEach((xv, i) => { const yv = s.y[i]; if (!isFinite(yv) || (o.xlog && xv <= 0)) { first = true; return; } if (first) { c.moveTo(X(xv), Y(yv)); first = false; } else c.lineTo(X(xv), Y(yv)); }); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; });
   (o.points || []).forEach(p => { c.fillStyle = p.col; c.strokeStyle = p.col; c.beginPath(); c.arc(X(p.x), Y(p.y), p.r || 5, 0, 7); p.hollow ? (c.lineWidth = 2, c.stroke()) : c.fill(); if (p.label) { c.textAlign = p.align || "left"; c.textBaseline = "bottom"; c.fillText(p.label, X(p.x) + (p.align === "right" ? -8 : 8), Y(p.y) - 4); } });
+  if (o.cursor) { const cx = X(o.cursor.x); c.strokeStyle = o.cursor.col || css("--gr"); c.globalAlpha = 0.55; c.lineWidth = 1.5; c.setLineDash([]); c.beginPath(); c.moveTo(cx, Tp); c.lineTo(cx, Tp + h); c.stroke(); c.globalAlpha = 1; (o.cursor.pts || []).forEach(q => { c.fillStyle = q.col; c.beginPath(); c.arc(cx, Y(q.y), 5, 0, 7); c.fill(); }); }
   c.restore();
   if (o.legend) { c.textAlign = "left"; c.textBaseline = "middle"; let yy = o.legendBottom ? Tp + h - 12 - 18 * (o.legend.length - 1) : Tp + 12; const lw = Math.max(...o.legend.map(l => c.measureText(l.label).width)) + 40; const xx = o.legendLeft ? L + 10 : L + w - lw; c.fillStyle = css("--bg"); c.globalAlpha = 0.85; c.fillRect(xx - 6, yy - 10, lw + 6, 18 * o.legend.length + 2); c.globalAlpha = 1; o.legend.forEach(l => { c.strokeStyle = l.col; c.lineWidth = 2.6; c.setLineDash(l.dash || []); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 24, yy); c.stroke(); c.setLineDash([]); c.fillStyle = ink; c.fillText(l.label, xx + 30, yy); yy += 18; }); }
   if (o.note) { c.fillStyle = o.noteCol || mut; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(o.note, L + 8, Tp + 4); }
@@ -258,18 +274,40 @@ function slider(k, rng, log) { // mapea 0..1000 a rango (log o lineal)
            from: s => log ? rng[0] * Math.pow(rng[1] / rng[0], s / 1000) : rng[0] + (rng[1] - rng[0]) * s / 1000 };
 }
 function watch(ids, draw) { const ro = new ResizeObserver(() => draw()); ids.forEach(i => $(i) && ro.observe($(i))); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); return ro; }
+function interp(ts, ys, t) { if (!ts.length) return NaN; if (t <= ts[0]) return ys[0]; if (t >= ts[ts.length - 1]) return ys[ys.length - 1]; let a = 0, b = ts.length - 1; while (b - a > 1) { const m = (a + b) >> 1; ts[m] <= t ? a = m : b = m; } const f = (t - ts[a]) / (ts[b] - ts[a] || 1); return ys[a] + f * (ys[b] - ys[a]); }
+function cumInt(ts, ys, k) { const out = [0]; for (let i = 1; i < ts.length; i++) out.push(out[i - 1] + 0.5 * (ys[i] + ys[i - 1]) * k * (ts[i] - ts[i - 1])); return out; }
+function tempCol(T, lo = 18, hi = 45) { const f = Math.max(0, Math.min(1, (T - lo) / (hi - lo))), a = [70, 150, 220], b = [220, 70, 50]; return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(",")})`; }
+/* ---- escenas SVG compartidas ---- */
+function sceneCircuit(svg, cars, vmax, F, Flab) {
+  // cars: [{s: metros recorridos, v: km/h, col, lane}] · circuito de 1 km visto desde arriba
+  const cx = 160, cy = 140, rx = 125, ry = 92, LAP = 1000;
+  const pt = (u, d) => { const a = 2 * Math.PI * u - Math.PI / 2; return [cx + (rx + d) * Math.cos(a), cy + (ry + d) * Math.sin(a), Math.atan2((ry + d) * Math.cos(a), -(rx + d) * Math.sin(a)) * 180 / Math.PI]; };
+  let h = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--ref)" stroke-width="34" opacity=".35"/>
+  <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--bg)" stroke-width="1.5" stroke-dasharray="8 8"/>
+  <rect x="${cx - 2}" y="${cy - ry - 17}" width="4" height="34" fill="var(--ink)"/><text x="${cx + 8}" y="${cy - ry + 30}" font-size="11" fill="var(--mut)">salida · 1 vuelta = 1 km</text>`;
+  cars.forEach(cr => { const [x, y, ang] = pt((cr.s / LAP) % 1, cr.lane || 0); h += `<g transform="translate(${x},${y}) rotate(${ang})"><rect x="-13" y="-7" width="26" height="14" rx="4" fill="${cr.col}"/><rect x="3" y="-5" width="6" height="10" rx="1.5" fill="#fff" opacity=".7"/></g>`; });
+  // velocímetro
+  const gx = 160, gy = 325, gr = 62, ang = v => Math.PI + Math.PI * Math.max(0, Math.min(1, v / vmax));
+  h += `<path d="M${gx - gr} ${gy} A${gr} ${gr} 0 0 1 ${gx + gr} ${gy}" fill="none" stroke="var(--line)" stroke-width="10"/>`;
+  for (let k = 0; k <= vmax; k += 50) { const a = ang(k); h += `<line x1="${gx + (gr - 12) * Math.cos(a)}" y1="${gy + (gr - 12) * Math.sin(a)}" x2="${gx + (gr + 4) * Math.cos(a)}" y2="${gy + (gr + 4) * Math.sin(a)}" stroke="var(--mut)" stroke-width="1.5"/><text x="${gx + (gr + 16) * Math.cos(a)}" y="${gy + (gr + 16) * Math.sin(a) + 4}" font-size="10" text-anchor="middle" fill="var(--mut)">${k}</text>`; }
+  cars.forEach(cr => { const a = ang(cr.v); h += `<line x1="${gx}" y1="${gy}" x2="${gx + (gr - 6) * Math.cos(a)}" y2="${gy + (gr - 6) * Math.sin(a)}" stroke="${cr.col}" stroke-width="3.5" stroke-linecap="round"/>`; });
+  h += `<circle cx="${gx}" cy="${gy}" r="5" fill="var(--ink)"/>`;
+  h += cars.map((cr, i) => `<text x="${i ? 312 : 8}" y="${gy - 8}" font-size="15" font-weight="700" text-anchor="${i ? "end" : "start"}" fill="${cr.col}">${fmt(cr.v, 1)}</text><text x="${i ? 312 : 8}" y="${gy + 8}" font-size="11" text-anchor="${i ? "end" : "start"}" fill="var(--mut)">km/h${cr.lab ? " · " + cr.lab : ""}</text>`).join("");
+  if (F != null) h += `<text x="8" y="22" font-size="13" font-weight="700" fill="var(--oc)">${Flab || "F"} = ${fmt(F, 0)} N</text>`;
+  svg.innerHTML = h;
+}
 
 const PL = {
-  a: { num: [200], den: [1, 12, 20, 0], w: [0.01, 100], Kc: [0.01, 20], Ti: [0.1, 100], Td: [0.01, 5], spec: [20, 0.5, 10], name: "alabeo",
-       law: "<i>G</i>(<i>s</i>) = 200/(<i>s</i>(<i>s</i> + 2)(<i>s</i> + 10))<small>Servo de alerones, dinámica de alabeo e integrador (tema 5). Tipo 1.</small>",
-       pre: [["P", 0.3, 5, 0.3, "P, K<sub>c</sub> = 0,3"], ["P", 0.8, 5, 0.3, "P, K<sub>c</sub> = 0,8"], ["PD", 1, 5, 0.3, "PD, K<sub>c</sub> = 1, T<sub>d</sub> = 0,3 s"]] },
+  a: { num: [200], den: [1, 12, 20, 0], w: [0.01, 100], Kc: [0.01, 20], Ti: [0.1, 100], Td: [0.01, 5], spec: [20, 0.5, 5], ev: true, name: "alabeo",
+       law: "<i>G</i>(<i>s</i>) = Φ(<i>s</i>)/δ<sub>a</sub>(<i>s</i>) = 200/(<i>s</i>(<i>s</i> + 2)(<i>s</i> + 10))<small>Piloto automático de alabeo de los temas 5 y 8: servo de alerones, dinámica de alabeo e integrador. Tipo 1: el error que importa es ante rampa (velocidad de alabeo constante).</small>",
+       pre: [["P", 0.154, 10, 0.5, "P, K<sub>c</sub> = 0,15 (M<sub>f</sub> = 50°)"], ["PI", 0.15, 10, 0.5, "PI, K<sub>c</sub> = 0,15, T<sub>i</sub> = 10 s"], ["PD", 2, 10, 0.5, "PD, K<sub>c</sub> = 2, T<sub>d</sub> = 0,5 s"], ["PD", 1, 10, 0.5, "PD, K<sub>c</sub> = 1, T<sub>d</sub> = 0,5 s"], ["PID", 1.1, 5.5, 0.4545, "PID del tema 8: K<sub>c</sub> = 1,1, T<sub>i</sub> = 5,5 s, T<sub>d</sub> = 0,45 s"]] },
   t: { num: [1], den: [500, 2000, 50000], w: [0.5, 2000], Kc: [1e3, 1e7], Ti: [0.01, 10], Td: [0.001, 1], spec: [20, 0.1, 10], name: "tren",
        law: "<i>G</i>(<i>s</i>) = 1/(500 <i>s</i>² + 2000 <i>s</i> + 50 000) m/N<small>Tren de aterrizaje: resonancia en 10 rad/s con δ = 0,2.</small>",
        pre: [["P", 450000, 0.2, 0.05, "P, K<sub>c</sub> = 450 000"], ["PD", 450000, 0.2, 0.05, "PD, T<sub>d</sub> = 0,05 s"], ["PID", 450000, 0.2, 0.05, "PID, T<sub>i</sub> = 0,2 s, T<sub>d</sub> = 0,05 s"]] },
   c: { num: [1], den: [1000, 18], w: [1e-4, 100], Kc: [1, 1e5], Ti: [1, 1000], Td: [0.1, 100], spec: [10, 20, 5], name: "coche",
        law: "<i>G</i>(<i>s</i>) = 1/(1000 <i>s</i> + 18) (m/s)/N<small>Coche en torno a 100 km/h (tema 3). Primer orden.</small>",
        pre: [["P", 200, 55.6, 1, "P, K<sub>c</sub> = 200"], ["PI", 200, 55.6, 1, "PI por cancelación, T<sub>i</sub> = 55,6 s"], ["PI", 200, 10, 1, "PI, T<sub>i</sub> = 10 s"]] } };
-const st = { p: "a", k: "P", Kc: 0.3, Ti: 5, Td: 0.3, spec: { a: [20, 0.5, 10], t: [20, 0.1, 10], c: [10, 20, 5] } };
+const st = { p: "a", k: "P", Kc: 0.154, Ti: 10, Td: 0.5, spec: { a: [20, 0.5, 5], t: [20, 0.1, 10], c: [10, 20, 5] } };
 let SL = {}, R = null;
 const mk = () => ["Kc", "Ti", "Td"].forEach(k => SL[k] = slider(0, PL[st.p][k], true));
 document.querySelectorAll("#pa,#pt,#pc").forEach(b => b.onclick = () => { st.p = b.dataset.p; const x = PL[st.p].pre[0]; Object.assign(st, { k: x[0], Kc: x[1], Ti: x[2], Td: x[3] }); mk(); update(); });
@@ -303,7 +341,9 @@ function calc() {
   const r = lsim(nL, dT, () => 1, T, stepDt(dT, T), 1500);
   let mx = -Infinity, ts = NaN, te = 0; r.t.forEach((t, i) => { const y = r.y[i]; if (y > mx) mx = y; if (isNaN(ts) && y >= yf * 0.9999) ts = t; if (Math.abs(y - yf) > 0.05 * yf) te = t; });
   const SO = stable && mx > yf * 1.0005 ? 100 * (mx - yf) / yf : 0;
-  return { ws, BL, BG, wc, Mf, w180, Mg, stable, typ, yf, ep: 100 * (1 - yf), t: r.t, y: r.y, T, SO, ts, te, PT };
+  let dLt = trim(dL); while (dLt.length > 1 && Math.abs(dLt[dLt.length - 1]) < 1e-12) dLt = dLt.slice(0, -1);
+  const ev = typ === 0 ? Infinity : typ === 1 ? 100 * dLt[dLt.length - 1] / nL[nL.length - 1] : 0;
+  return { ev, ws, BL, BG, wc, Mf, w180, Mg, stable, typ, yf, ep: 100 * (1 - yf), t: r.t, y: r.y, T, SO, ts, te, PT };
 }
 function sync() {
   ["a", "t", "c"].forEach(p => $("p" + p).setAttribute("aria-pressed", st.p === p));
@@ -314,19 +354,20 @@ function sync() {
   $("lawG").innerHTML = PL[st.p].law;
   const I = st.k.includes("I"), D = st.k.includes("D");
   $("lawC").innerHTML = `<i>C</i>(<i>s</i>) = ${fmtG(st.Kc)}${I || D ? " (1" + (I ? ` + 1/(${fmtG(st.Ti)} <i>s</i>)` : "") + (D ? ` + ${fmtG(st.Td)} <i>s</i>` : "") + ")" : ""}`;
-  $("tr").innerHTML = `Traducción: M<sub>f</sub> ≥ ${fmt(Math.max(0, 70 - sp[0]), 0)}° y ω<sub>c</sub> ≥ ${fmtG(Math.PI / (2 * sp[1]))} rad/s.`;
+  $("lEp").textContent = PL[st.p].ev ? "Error de velocidad máximo (%)" : "Error de posición máximo (%)";
+  $("tr").innerHTML = `Traducción: M<sub>f</sub> ≥ ${fmt(Math.max(0, 70 - sp[0]), 0)}°, ω<sub>c</sub> ≥ ${fmtG(Math.PI / (2 * sp[1]))} rad/s y ` + (PL[st.p].ev ? `K<sub>v</sub> ≥ ${fmtG(100 / sp[2])}` : `K<sub>p</sub> ≥ ${fmtG(100 / sp[2] - 1)}`) + ".";
   $("pre").innerHTML = PL[st.p].pre.map((x, i) => `<button data-i="${i}">${x[4]}</button>`).join("");
 }
 function show() {
   const sp = st.spec[st.p], ok = (c) => c ? "good" : "warn";
-  const cSO = R.stable && R.SO <= sp[0], cTs = R.stable && R.ts <= sp[1], cEp = R.stable && R.ep <= sp[2] + 1e-9;
+  const EV = PL[st.p].ev, err = EV ? R.ev : R.ep, cSO = R.stable && R.SO <= sp[0], cTs = R.stable && R.ts <= sp[1], cEp = R.stable && err <= sp[2] + 1e-9;
   metricsHTML($("met"), [
     ["Frecuencia de corte ω<sub>c</sub>", isFinite(R.wc) ? fmtG(R.wc) + " rad/s" : "—", isFinite(R.wc) ? ok(R.wc >= Math.PI / (2 * sp[1])) : ""],
     ["Margen de fase", isFinite(R.Mf) ? fmt(R.Mf, 0) + "°" : "—", isFinite(R.Mf) ? ok(R.Mf >= 70 - sp[0]) : ""],
     ["Margen de ganancia", isFinite(R.Mg) ? fmt(R.Mg, 1) + " dB" : "∞", "", isFinite(R.Mg) ? "×" + fmtG(Math.pow(10, R.Mg / 20)) + " en ω = " + fmtG(R.w180) : ""],
     ["Sobreoscilación", R.stable ? fmt(R.SO, 0) + " %" : "—", ok(cSO)],
     ["Tiempo de subida", R.stable && isFinite(R.ts) ? fmtG(R.ts) + " s" : "—", ok(cTs)],
-    ["Error de posición", R.stable ? fmt(R.ep, 1) + " %" : "—", ok(cEp)]]);
+    [EV ? "Error de velocidad (rampa)" : "Error de posición", R.stable ? (isFinite(err) ? fmt(err, 1) + " %" : "∞") : "—", ok(cEp)]]);
   const v = $("verd"), n = [cSO, cTs, cEp].filter(Boolean).length;
   v.className = "verdict " + (R.stable && n === 3 ? "good" : "warn");
   v.textContent = !R.stable ? "El lazo cerrado es inestable: el Nyquist rodea el −1 (margen de fase o de ganancia negativos)." : n === 3 ? "Cumple las tres especificaciones." : `Cumple ${n} de 3 especificaciones: ${[cSO ? "" : "sobreoscilación", cTs ? "" : "rapidez", cEp ? "" : "error"].filter(Boolean).join(", ")} sin cumplir.`;
@@ -353,13 +394,39 @@ function draw() {
              { x: ny.map(b => b.re), y: ny.map(b => -b.im), col: G, w: 1.4, dash: [4, 4], a: 0.6 }, { x: ny.map(b => b.re), y: ny.map(b => b.im), col: G }],
     hlines: [{ y: 0, col: css("--ink"), dash: [], w: 1 }], vlines: [{ x: 0, col: css("--ink"), dash: [], w: 1 }],
     points: [{ x: -1, y: 0, col: Bd, r: 6, label: "−1" }] });
+  plotS();
+}
+function plotS() {
+  const G = css("--gr"), A = css("--az"), Rf = css("--ref"), Bd = css("--bad"), sp = st.spec[st.p];
   const ys = R.y.filter(isFinite), ylo = Math.min(0, ...ys), yhi = Math.max(1.3, ...ys);
-  plotXY("fS", { x: [0, R.T], y: [Math.max(ylo, -2), Math.min(yhi * 1.05, 3)], xlab: "t (s)", ylab: "y(t)",
+  plotXY("fS", { cursor: st.p === "a" ? { x: tc, pts: [{ y: interp(R.t, R.y, tc), col: G }] } : null, x: [0, R.T], y: [Math.max(ylo, -2), Math.min(yhi * 1.05, 3)], xlab: "t (s)", ylab: "y(t)",
     series: [{ x: R.t, y: R.y, col: G }], hlines: [{ y: 1, col: Rf, label: "referencia" }, { y: R.yf * (1 + sp[0] / 100), col: Bd, label: "SO máxima", left: true }],
     vlines: [{ x: sp[1], col: A, label: "ts pedido" }] });
 }
-function update() { sync(); R = calc(); show(); draw(); }
-mk(); watch(["fM", "fF", "fN", "fS"], draw); update();
+
+let tc = 0, playing = true, last = null;
+function plane() {
+  const sv = $("sv"), y = interp(R.t, R.y, tc), REF = 30, phi = isFinite(y) ? Math.max(-120, Math.min(120, y * REF)) : 0;
+  const ac = (ang, cls) => `<g transform="translate(160 150) rotate(${ang})" ${cls}>
+    <path d="M-135 2 L-20 -4 L20 -4 L135 2 L135 8 L20 6 L-20 6 L-135 8 Z"/><circle cx="0" cy="0" r="19"/><path d="M-4 -18 L-2 -52 L4 -52 L6 -18 Z"/>
+    <circle cx="-55" cy="14" r="8"/><circle cx="55" cy="14" r="8"/></g>`;
+  sv.innerHTML = `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe5f5"/><stop offset="1" stop-color="#eef6fb"/></linearGradient></defs>
+  <rect x="0" y="0" width="320" height="230" fill="url(#sky)"/><rect x="0" y="230" width="320" height="70" fill="#d9cdb8"/><path d="M0 230H320" stroke="#a89a80" stroke-width="2"/>
+  <g fill="none" stroke="var(--az)" stroke-width="1.8" stroke-dasharray="6 5">${ac(REF, "")}</g>
+  <g fill="var(--gr)">${ac(phi, "")}</g>
+  <text x="10" y="24" font-size="18" font-weight="700" fill="var(--gr)">φ = ${fmt(phi, 1)}°</text>
+  <text x="10" y="44" font-size="13" fill="var(--az)">referencia ${REF}° (discontinua)</text>
+  <text x="310" y="290" font-size="12" text-anchor="end" fill="#6b5a3e">vista desde detrás del avión</text>`;
+  $("tnow").textContent = "t = " + fmt(tc, 2) + " s";
+}
+function frame(ts) {
+  if (playing && R && st.p === "a") { if (last !== null) { tc += (ts - last) / 1000 * Math.min(1, R.T / 4); if (tc >= R.T) { tc = R.T; playing = false; $("bPlay").textContent = "▶"; } } last = ts; plotS(); plane(); } else last = null;
+  requestAnimationFrame(frame);
+}
+$("bPlay").onclick = () => { if (!playing && tc >= R.T) tc = 0; playing = !playing; $("bPlay").textContent = playing ? "❚❚" : "▶"; };
+$("bRe").onclick = () => { tc = 0; playing = true; $("bPlay").textContent = "❚❚"; };
+function update() { sync(); R = calc(); $("row1").classList.toggle("noplane", st.p !== "a"); tc = 0; playing = true; last = null; $("bPlay").textContent = "❚❚"; show(); draw(); if (st.p === "a") plane(); }
+mk(); watch(["fM", "fF", "fN", "fS"], draw); update(); requestAnimationFrame(frame);
 }
 </script>
 </body>
