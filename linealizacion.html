@@ -90,11 +90,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <section class="panel" aria-label="Parámetros">
 <h2>Punto de funcionamiento</h2>
 <div class="par"><div class="top"><label for="sv0"><i>v</i><sub>0</sub></label><span><input class="num" id="nv0"> <span class="u">km/h</span></span></div><input type="range" id="sv0" min="0" max="1000"></div>
+<div class="btns" id="preV"><button data-v="50">50 km/h</button><button data-v="100">100 km/h</button><button data-v="150">150 km/h</button></div>
 <div class="law" id="law"></div>
 <h2>Escalón en la fuerza</h2>
 <div class="par"><div class="top"><label for="sdF">Δ<i>F</i></label><span><input class="num" id="ndF"> <span class="u">N</span></span></div><input type="range" id="sdF" min="0" max="1000"></div>
 <div class="btns" id="pre"><button data-f="10">+10 N</button><button data-f="100">+100 N</button><button data-f="500">+500 N</button><button data-f="1000">+1000 N</button><button data-f="-200">−200 N</button></div>
-<div class="btns"><button id="rst">Coche del tema 4 (100 km/h, +100 N)</button></div>
 <p class="cap">Coche "real": <i>m</i> = 1000 kg, <i>F</i><sub>rr</sub> = 272,7 N, <i>c</i> = 0,2945 kg/m. Con 500 N va a 100 km/h y con 1000 N, como mucho, a 179 km/h.</p>
 </section>
 
@@ -296,7 +296,7 @@ $("nv0").onchange = e => { const v = parse(e.target.value); if (v >= 10 && v <= 
 $("sdF").oninput = e => { st.dF = Math.round(S2.from(+e.target.value) / 10) * 10; update(); };
 $("ndF").onchange = e => { const v = parse(e.target.value); if (isFinite(v)) st.dF = v; update(); };
 $("pre").onclick = e => { const b = e.target.closest("button"); if (b) { st.dF = +b.dataset.f; update(); } };
-$("rst").onclick = () => { st.v0 = 100; st.dF = 100; update(); };
+$("preV").onclick = e => { const b = e.target.closest("button"); if (b) { st.v0 = +b.dataset.v; update(); } };
 let R = null;
 function calc() {
   const v0 = st.v0 / KMH, F0 = Frr + cA * v0 * v0, b = 2 * cA * v0, tau = m / b, F1 = F0 + st.dF;
