@@ -296,8 +296,8 @@ function sceneCircuit(svg, cars, vmax, F, Flab) {
 const PL = {
   a: { num: [20], den: [1, 12, 20, 0], w: [0.01, 100], Kc: [0.1, 200], Ti: [0.1, 100], Td: [0.01, 5], spec: [20, 0.5, 5], ev: true, name: "alabeo",
        law: "<i>G</i>(<i>s</i>) = Φ(<i>s</i>)/δ<sub>a</sub>(<i>s</i>) = 20/(<i>s</i>(<i>s</i> + 2)(<i>s</i> + 10))<small>Piloto automático de alabeo de los temas 5, 7 y 8: servo de alerones (0,1 s), dinámica de alabeo (0,5 s) e integrador. Tipo 1: el error que importa es ante rampa (velocidad de alabeo constante).</small>",
-       pre: [["P", 1.54, 10, 0.5, "P, K<sub>c</sub> = 1,54 (M<sub>f</sub> = 50°)"], ["P", 6.1, 10, 0.5, "P, K<sub>c</sub> = 6,1 (ω<sub>c</sub> = 3,1 rad/s)"], ["PI", 1.5, 10, 0.5, "PI, K<sub>c</sub> = 1,5, T<sub>i</sub> = 10 s"], ["PD", 20, 10, 0.5, "PD, K<sub>c</sub> = 20, T<sub>d</sub> = 0,5 s"], ["PD", 10, 10, 0.5, "PD, K<sub>c</sub> = 10, T<sub>d</sub> = 0,5 s"], ["PID", 10, 5, 0.5, "PID, K<sub>c</sub> = 10, T<sub>i</sub> = 5 s, T<sub>d</sub> = 0,5 s"]] } };
-const st = { p: "a", k: "P", Kc: 1.54, Ti: 10, Td: 0.5, spec: { a: [20, 0.5, 5] } };
+       pre: [["P", 1.54, 11, 0.3, "P, K<sub>c</sub> = 1,54 (M<sub>f</sub> = 50°)"], ["P", 6.1, 11, 0.3, "P, K<sub>c</sub> = 6,1 (ω<sub>c</sub> = 3,1 rad/s)"], ["PI", 1, 11, 0.3, "PI, K<sub>c</sub> = 1, T<sub>i</sub> = 11 s"], ["PD", 20, 11, 0.3, "PD, K<sub>c</sub> = 20, T<sub>d</sub> = 0,30 s"], ["PD", 6.2, 11, 0.3, "PD, K<sub>c</sub> = 6,2, T<sub>d</sub> = 0,30 s"], ["PID", 5.4, 2.5, 0.37, "PID, K<sub>c</sub> = 5,4, T<sub>i</sub> = 2,5 s, T<sub>d</sub> = 0,37 s"]] } };
+const st = { p: "a", k: "P", Kc: 1.54, Ti: 11, Td: 0.3, spec: { a: [20, 0.5, 5] } };
 let SL = {}, R = null;
 const mk = () => ["Kc", "Ti", "Td"].forEach(k => SL[k] = slider(0, PL[st.p][k], true));
 document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { st.k = b.dataset.k; update(); });
